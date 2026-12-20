@@ -13,3 +13,4 @@ derived_src
 .build/
 /MusicKit/Makefile
 /MusicKit/build/native/
+.DS_Store
