@@ -14,13 +14,10 @@ make -f native.mk
 build/native/playscore Music/Scorefiles/Examp1.score
 ```
 
-To design patches from unit generators, open MusicKit Patcher in a web browser:
+[Native synthesis](MusicKit/Documentation/NativeSynthesis.md) describes it.
 
-```sh
-open Applications/MusicKitPatcher/index.html
-```
-
-[Native synthesis](MusicKit/Documentation/NativeSynthesis.md) describes both.
+To design patches from unit generators in a web browser, see
+[MusicKit Patcher](https://github.com/ascardoso/MusicKit-Patcher).
 
 ## Building on macOS
 
