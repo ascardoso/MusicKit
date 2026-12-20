@@ -1,4 +1,4 @@
-#import <MKUnitGenerators/UnitGenerators.h> 
+#import <MKUnitGenerators/MKUnitGenerators.h> 
 
 #import "Envy.h"
 
@@ -17,10 +17,10 @@ static int ampAsymp,   /* amplitude envelope UG */
 +patchTemplateFor:aNote
 {
     /* Step 1: Create (or return) the PatchTemplate. */
-    static PatchTemplate *theTemplate = nil;
+    static MKPatchTemplate *theTemplate = nil;
     if (theTemplate)
 	return theTemplate;
-    theTemplate = [[PatchTemplate alloc] init];
+    theTemplate = [[MKPatchTemplate alloc] init];
 
     /* Step 2:  Add the SynthElement specifications. */	
     ampAsymp = [theTemplate addUnitGenerator:[AsympUGx class]];
@@ -84,13 +84,13 @@ static int ampAsymp,   /* amplitude envelope UG */
      */
 {
     /* Retrieve and store the parameters. */
-    Envelope *  myAmpEnv = [aNote parAsEnvelope:MK_ampEnv];
+    MKEnvelope *  myAmpEnv = [aNote parAsEnvelope:MK_ampEnv];
     double	myAmp0   = [aNote parAsDouble:MK_amp0];
     double	myAmp1   = [aNote parAsDouble:MK_amp1];
     double	myAmpAtt = [aNote parAsDouble:MK_ampAtt];
     double	myAmpRel = [aNote parAsDouble:MK_ampAtt];
 
-    Envelope *	myFreqEnv = [aNote parAsEnvelope:MK_freqEnv];
+    MKEnvelope *	myFreqEnv = [aNote parAsEnvelope:MK_freqEnv];
     double	myFreq0   = [aNote parAsDouble:MK_freq0];
     double	myFreq1   = [aNote freq];
     double	myFreqAtt = [aNote parAsDouble:MK_freqAtt];
@@ -196,7 +196,7 @@ static int ampAsymp,   /* amplitude envelope UG */
     [[self synthElementAt:stereoOut] setInput:[self synthElementAt:outPp]];
 
     /* Tell the UnitGenerators to begin running. */	
-    [synthElements makeObjectsPerform:@selector(run)];
+    [synthElements makeObjectsPerformSelector:@selector(run)];
 
     return self;
 }

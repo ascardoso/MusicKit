@@ -1,6 +1,6 @@
-#import <musickit/Performer.h>
+#import <MusicKit/MusicKit.h>
 
-@interface SimplePerformer:Performer { 
+@interface SimplePerformer:MKPerformer { 
     id aNote;
 }
 @end

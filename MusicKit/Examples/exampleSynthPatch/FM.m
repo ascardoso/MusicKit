@@ -18,10 +18,10 @@
 
 /* Written by Mike McNabb and David Jaffe. */
   
-#import <MKUnitGenerators/UnitGenerators.h> 
+#import <MKUnitGenerators/MKUnitGenerators.h> 
 #import "FM.h"
   
-@implementation FM:SynthPatch
+@implementation FM:MKSynthPatch
 
 /* The patch is described below. The UnitGenerators are shown in parenthesis:
  *
@@ -70,10 +70,10 @@ static int ampEnvUG, freqEnvUG, indEnvUG, modulatorUG, carrierUG, outputUG,
     /* This SynthPatch has only one template, but could have variations,
      * returned according to the note parameter values. 
      */
-    static PatchTemplate *template = nil;
+    static MKPatchTemplate *template = nil;
     if (template)      
 	return template;
-    template = [[PatchTemplate alloc] init];
+    template = [[MKPatchTemplate alloc] init];
     /* These UnitGenerators will be instantiated in the order specified. */
     svibUG = [template addUnitGenerator:[OscgUGyy class]];
     nvibUG = [template addUnitGenerator:[SnoiseUGx class]];
@@ -93,23 +93,23 @@ static int ampEnvUG, freqEnvUG, indEnvUG, modulatorUG, carrierUG, outputUG,
     return template;
 }
 
-#define UGS NX_ADDRESS(synthElements) // Quick access to UG instances 
+#define UG(_i) [synthElements objectAtIndex: _i] // Quick access to UG instances 
 
 /* Definitions for the UnitGenerator and patchpoint instances: */
-#define SVIB_UG        UGS[svibUG]
-#define NVIB_UG        UGS[nvibUG]
-#define NVIB_FILTER_UG UGS[nvibFilterUG]
-#define VIB_ADDER_UG   UGS[vibAdderUG]
-#define FREQ_ENV_UG    UGS[freqEnvUG]
-#define FREQ_MUL_UG    UGS[freqMulUG]
-#define IND_ENV_UG     UGS[indEnvUG]
-#define MODULATOR_UG   UGS[modulatorUG]
-#define FM_ADDER_UG    UGS[fmAdderUG]
-#define AMP_ENV_UG     UGS[ampEnvUG]
-#define CARRIER_UG     UGS[carrierUG]
-#define OUTPUT_UG      UGS[outputUG]
-#define X_PP           UGS[xPP]
-#define Y_PP           UGS[yPP]
+#define SVIB_UG        UG(svibUG)
+#define NVIB_UG        UG(nvibUG)
+#define NVIB_FILTER_UG UG(nvibFilterUG)
+#define VIB_ADDER_UG   UG(vibAdderUG)
+#define FREQ_ENV_UG    UG(freqEnvUG)
+#define FREQ_MUL_UG    UG(freqMulUG)
+#define IND_ENV_UG     UG(indEnvUG)
+#define MODULATOR_UG   UG(modulatorUG)
+#define FM_ADDER_UG    UG(fmAdderUG)
+#define AMP_ENV_UG     UG(ampEnvUG)
+#define CARRIER_UG     UG(carrierUG)
+#define OUTPUT_UG      UG(outputUG)
+#define X_PP           UG(xPP)
+#define Y_PP           UG(yPP)
 
 #define OUTPUT_PP      X_PP // We use the x patchpoint for the output signal 
   
@@ -155,7 +155,7 @@ static int ampEnvUG, freqEnvUG, indEnvUG, modulatorUG, carrierUG, outputUG,
 {
     [self _updateParameters:aNote];                 // Interpret parameters
     [OUTPUT_UG setInput:OUTPUT_PP];                 // Connect the ouput last. 
-    [synthElements makeObjectsPerform:@selector(run)]; // Make them all run
+    [synthElements makeObjectsPerformSelector:@selector(run)]; // Make them all run
     return self;
 }
 
@@ -204,16 +204,14 @@ static int ampEnvUG, freqEnvUG, indEnvUG, modulatorUG, carrierUG, outputUG,
     return self;
 }
 
-#import <objc/HashTable.h>
-
 -controllerValues:controllers
   /* Sent when a new phrase starts. controllers is a HashTable containing
    * key/value pairs as controller-number/controller-value. Our implementation
    * here ignores all but MIDI_MAINVOLUME and MIDI_MODWHEEL. See 
    * <objc/HashTable.h>, <midi/midi_types.h>, and <musickit/SynthPatch.h>. */
 {
-#   define CONTROLPRESENT(_key) [controllers isKey:(const void *)_key]
-#   define GETVALUE(_key) (int)[controllers valueForKey:(const void *)_key]
+#   define CONTROLPRESENT(_key) [controllers objectForKey: [NSNumber numberWithInt: _key]]
+#   define GETVALUE(_key) [[controllers objectForKey: [NSNumber numberWithInt: _key]] intValue]
     if (CONTROLPRESENT(MIDI_MAINVOLUME))
 	volume = GETVALUE(MIDI_MAINVOLUME);
     if (CONTROLPRESENT(MIDI_MODWHEEL))

@@ -524,10 +524,16 @@ static NSString * orchMemSegmentNames[(int) MK_numOrchMemSegments] =
 // Nowdays a "DSP" becomes an abstract concept of processing resource rather than an actual hardware device.
 // In theory it could be another DSP processor, a native processor (for multi-processor machines) or a vector unit.
 // We retain the indexing to allow allocation of processing resources.
+// There is at most one orchestra for each DSP: if there is one already, that is what is returned.
 - initOnDSP: (unsigned short) dspIndex;
 {
+    MKOrchestra *existing = [dspNumToOrch objectForKey: [NSNumber numberWithInt: dspIndex]];
     int i;
     
+    if (existing != nil && existing != self) {
+	[self release];
+	return [existing retain];
+    }
     self = [super init];
     if(self != nil) {
 	orchIndex = dspIndex;
@@ -2080,11 +2086,15 @@ do so generates an error.
 {
     int i;
     
+    for (i=0; orchs[i] != nil && orchs[i] != self; i++)
+	;
+    if (orchs[i] == nil) {   /* Never set up: see initOnDSP: */
+	[super dealloc];
+	return;
+    }
     [self abort];
     [dspNumToOrch removeObjectForKey: [NSNumber numberWithInt: orchIndex]];
     /* Now fill in the gap in orchs[] */
-    for (i=0; orchs[i] != self; i++)
-	;
     for (; orchs[i]; i++) /* Guaranteed to stop because we keep one nil at end */
 	orchs[i] = orchs[i+1];
     [super dealloc];

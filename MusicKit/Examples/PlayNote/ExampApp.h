@@ -11,14 +11,14 @@
 
 #import <AppKit/AppKit.h>
 
-@interface ExampApp : NSObject
+@interface ExampApp : NSApplication
 {
     id infoPanel;
     id stringTable;
 }
 
-- appDidInit:sender;
-- terminate:sender;
+- (void) finishLaunching;
+- (void) terminate: sender;
 - playNote:sender;
 - bendPitch:sender;
 - showInfoPanel:sender;

@@ -10,16 +10,16 @@
     return self;
 }
 
- /* Invoked when first message is sent to app */
-- appDidInit: sender
+/* Invoked once, when the application has started. */
+- (void) finishLaunching
 {
+    [super finishLaunching];
     aNote = [[MKNote alloc] init];          /* A note we'll use over and over */
     [MKOrchestra setTimed: YES];             /* Use the DSP 'clock' */
     [MKOrchestra new];                      /* Create Orchestra for all DSPs */
     MKSetDeltaT(1.0);                     /* Scheduler advance   */
     [MKConductor setFinishWhenEmpty: NO];    /* Keep going forever  */
     cond = [MKConductor defaultConductor];
-    return self;
 }	
 
 - play 
@@ -35,12 +35,12 @@
 	[MKConductor lockPerformance];
 	[MKConductor finishPerformance];
 	[MKConductor unlockPerformance];
-	[pluck dealloc];  /* Must dealloc by hand, 'cause we alloced by hand */
+	[pluck mkdealloc]; /* Must dealloc by hand, 'cause we alloced by hand */
 	[MKOrchestra close];
     } 
     else {
 	[MKOrchestra open];
-	pluck = [MKOrchestra allocSynthPatch: [MKPluck class]];		
+	pluck = [MKOrchestra allocSynthPatch: [Pluck class]];		
 	[cond sel: @selector(play) to: self withDelay: 0 argCount: 0];
 	[MKOrchestra run]; 
 	[MKConductor startPerformance];	    

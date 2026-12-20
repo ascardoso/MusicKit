@@ -49,7 +49,7 @@
        
        4. In the method terminate:, before closing the MKOrchestra, add the line 
        
-       [theSynthPatch dealloc];
+       [theSynthPatch mkdealloc];
        
   Original Author: Doug Keislar
  
@@ -81,8 +81,10 @@ static void handleMKError(NSString *msg)
 	[NSApp terminate: NSApp];
 }
   
-- appDidInit: sender;
+/* Invoked once, when the application has started. */
+- (void) finishLaunching
 {
+    [super finishLaunching];
     MKSetErrorProc(handleMKError); /* Intercept music kit errors. */
 
     /* this is used for all note-ons */
@@ -165,7 +167,6 @@ static void handleMKError(NSString *msg)
 
     /* Start the performance. */
     [MKConductor startPerformance];        
-    return self;
 }
 
 #define PLAY(aNote) [[theIns noteReceiver] receiveNote: aNote] 
@@ -190,18 +191,19 @@ static void handleMKError(NSString *msg)
     return self;
 }
 
-- terminate: sender
+- (void) terminate: sender
 {
     [MKConductor lockPerformance];
     [MKConductor finishPerformance];       
     [MKConductor unlockPerformance];
     [theOrch close];     /* Free MKOrchestra resources and release the DSP. */ 
-    return [NSApp terminate: self];
+    [super terminate: sender];
 }
 
 - showInfoPanel: sender
 {
-    [self loadNibSection: @"Info.nib" owner: self];
+    if (infoPanel == nil)
+	[NSBundle loadNibNamed: @"Info" owner: self];
     [infoPanel orderFront: sender];
     return self;
 }

@@ -2,20 +2,17 @@
 #import "LoochPerformer.h"
 #import "RandomIzer.h"
 
-@implementation LoochPerformer: MKPerformer
-{
-	id LoochNote;
-}
+@implementation LoochPerformer
 
 int aTag;
 id RandNum;
 
--initialize
+-init
   /* This method is invoked when a new instance is created. */
 {
 
-	/* You must send [super initialize] in your subclass' implementation. */
-	[super initialize];
+	/* You must send [super init] in your subclass' implementation. */
+	[super init];
 	LoochNote = [MKNote new];
 	[LoochNote setNoteType:MK_noteOn];
 	[LoochNote setNoteTag:aTag = MKNoteTag()];

@@ -3,7 +3,7 @@
 
 #import <AppKit/AppKit.h>
 
-@interface Controller: NSObject
+@interface Controller: NSApplication
 {
     id ampPots;
     id ampFields;

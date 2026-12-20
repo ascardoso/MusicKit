@@ -121,7 +121,13 @@ static double ranNum()
 
 - play:sender
 {
-    system("playscore -f -q /tmp/test.playscore");
+    /* Use the playscore beside this program, if there is one. */
+    NSString *playscore = [[[[NSBundle mainBundle] executablePath] stringByDeletingLastPathComponent]
+			      stringByAppendingPathComponent: @"playscore"];
+
+    if (![[NSFileManager defaultManager] isExecutableFileAtPath: playscore])
+	playscore = @"playscore";
+    system([[NSString stringWithFormat: @"'%@' -f -q /tmp/test.playscore", playscore] fileSystemRepresentation]);
     return self;
 }
 

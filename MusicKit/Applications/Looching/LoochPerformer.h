@@ -6,7 +6,7 @@
     id LoochNote;
 }
 
--initialize;
+-init;
 -setDefaults;
 -startNote;
 -stopNote;

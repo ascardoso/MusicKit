@@ -120,6 +120,7 @@ static void writeHeader(MKScore *aScore, const char *fil)
 		      fprintf(fp,"envelope %s = [", [name UTF8String]);
 		else 
 		      fprintf(fp,"waveTable %s = [", [name UTF8String]);
+                [envelopeData setLength: 0];
                 [obj writeScorefileStream: envelopeData];
                 fflush(fp); // put something in the file so the file handle can append to it.
 		// fileno() may not be as portable as we'd like

@@ -256,7 +256,7 @@ static OSStatus vendOutputBuffersToStreamManagerIOProc(AudioDeviceID outDevice,
 	      
 	// TODO The whole approach of using two vending IOProcs which initiate one stream manager callback may need 
 	// rethinking so that there are two stream manager callbacks.
-	inStream.streamData = inputStreamIOProcUsage->mStreamIsOn[0] ? inputBuffer : NULL;
+	inStream.streamData = !inputStreamIOProcUsage || inputStreamIOProcUsage->mStreamIsOn[0] ? inputBuffer : NULL;
 	
 	// hand over the stream buffers to the processor/stream manager.
 	// the output time goes out as a relative time in seconds, with a datum from the
@@ -783,7 +783,7 @@ static BOOL getAudioStreamsToVend(AudioDeviceID deviceID,
 
 static long getBufferSize(AudioDeviceID deviceID, BOOL forOutputDevice)
 {
-    long currentBufferSizeInBytes;
+    UInt32 currentBufferSizeInBytes; /* what CoreAudio writes: a long would be half filled */
     int numberOfStreams = forOutputDevice ? outputNumberOfStreams : inputNumberOfStreams;
     BOOL notInterleaved = (forOutputDevice && !outputInterleavedChannels) || (!forOutputDevice && !inputInterleavedChannels);
     
@@ -795,7 +795,7 @@ static long getBufferSize(AudioDeviceID deviceID, BOOL forOutputDevice)
     // If the device is non-interleaved, we return the buffer size as it will be returned to the caller, i.e. always interleaved.
     // return currentBufferSizeInBytes * numberOfStreams;
     // TODO this is actually not right: We should be retrieving all streams and then returning them as a fully interleaved buffer.
-    return notInterleaved ? currentBufferSizeInBytes * numberOfStreams : currentBufferSizeInBytes;
+    return notInterleaved ? (long) currentBufferSizeInBytes * numberOfStreams : currentBufferSizeInBytes;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -811,8 +811,8 @@ static BOOL setBufferSize(AudioDeviceID deviceID,
     AudioObjectPropertyAddress bufferSizePropertyAddress;
     int numberOfStreams = forOutputDevice ? outputNumberOfStreams : inputNumberOfStreams;
     BOOL notInterleaved = (forOutputDevice && !outputInterleavedChannels) || (!forOutputDevice && !inputInterleavedChannels);
-    long streamBufferSizeInBytes = notInterleaved ? bufferSizeToSetInBytes / numberOfStreams : bufferSizeToSetInBytes;
-    long newStreamBufferSizeInBytes;
+    UInt32 streamBufferSizeInBytes = notInterleaved ? bufferSizeToSetInBytes / numberOfStreams : bufferSizeToSetInBytes;
+    UInt32 newStreamBufferSizeInBytes;
     long newBufferSizeInBytes;
 
     /* fetch the buffer size as another level of error checking. */
@@ -827,7 +827,7 @@ static BOOL setBufferSize(AudioDeviceID deviceID,
     }
 
 #if DEBUG_BUFFERSIZE // only needed for debugging
-    NSLog(@"Setting the %s stream buffer size to %ld bytes\n", forOutputDevice ? "output" : "input", streamBufferSizeInBytes);
+    NSLog(@"Setting the %s stream buffer size to %u bytes\n", forOutputDevice ? "output" : "input", streamBufferSizeInBytes);
 #endif
 
     /* set the buffer size of the device */
@@ -841,7 +841,7 @@ static BOOL setBufferSize(AudioDeviceID deviceID,
     if (!getDeviceProperty(deviceID, forOutputDevice, kAudioDevicePropertyBufferSize, &newStreamBufferSizeInBytes, sizeof(newStreamBufferSizeInBytes))) {
 	return FALSE;
     }
-    newBufferSizeInBytes = notInterleaved ? newStreamBufferSizeInBytes * numberOfStreams : newStreamBufferSizeInBytes;
+    newBufferSizeInBytes = notInterleaved ? (long) newStreamBufferSizeInBytes * numberOfStreams : newStreamBufferSizeInBytes;
     if(forOutputDevice)
 	outputBufferSizeInBytes = newBufferSizeInBytes;
     else 
@@ -1042,6 +1042,15 @@ PERFORM_API BOOL SNDInit(BOOL useDefaultDevice)
     // a problem, depending on the client.
     // inputBufferSize = outputBufferSize;
     inputInit = setInputDevice(inputDeviceID);
+    if(!inputInit) {
+	// Not every computer has a microphone. Playing doesn't need one: SNDStreamStart() then sends silence up
+	// as the input, which is to look like the output.
+	inputStreamBasicDescription = outputStreamBasicDescription;
+	inputInterleavedChannels = outputInterleavedChannels;
+	inputNumberOfStreams = outputNumberOfStreams;
+	inputBufferSizeInBytes = outputBufferSizeInBytes;
+	inputBufferSizeInFrames = outputBufferSizeInFrames;
+    }
     
 #if DEBUG_BUFFERSIZE
     NSLog(@"SNDInit() outputBufferSizeInBytes = %ld, outputInterleavedChannels %d outputNumberOfStreams %d\n",
@@ -1049,7 +1058,7 @@ PERFORM_API BOOL SNDInit(BOOL useDefaultDevice)
     NSLog(@"SNDInit() inputBufferSizeInBytes = %ld, inputInterleavedChannels %d inputNumberOfStreams %d\n",
 	  inputBufferSizeInBytes, inputInterleavedChannels, inputNumberOfStreams);
 #endif
-    return inputInit;
+    return TRUE;
 }
 
 // Shut down what we started up in SNDInit();

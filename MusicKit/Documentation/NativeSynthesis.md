@@ -92,6 +92,49 @@ of voices, so notes are preempted or left out as they were. `RockingCarol` and
 The mix needs more voices than fit, so `playscore` says how many it could
 allocate, and the oldest notes of that part end early.
 
+## Programs
+
+    make -f native.mk programs
+    open build/native/Applications/ScorePlayer.app
+
+This builds the other examples, utilities and applications that work on today's
+macOS: command-line programs in `build/native/bin`, applications in
+`build/native/Applications`. Nothing is installed, and Xcode is not needed.
+
+* Command line: convertscore, example1, exampleSynthPatch, extractchannel,
+  maxamp, mixscorefiles, mixsounds, playpart, playscore, playscorefile,
+  playscorefile2, playscorefilemidi, playsnd, playsndfaders, recsnd,
+  scorefile2stella, sndinfo.
+* Applications: ClariNot, EnvelopeEd, example3, example4, example5, HosePlayer,
+  Looching, metronome, metronome2, MidiEcho, MidiEcho-1-Channel,
+  MidiFilePlayback, MidiLoop, MidiPlay, MidiRecord, MultipleSoundPlayer,
+  PatchCord, PianoRoll, PlayNote, Reich-o-Matic, ScorePlayer, SlideFlute,
+  Spectro, TwoWaves.
+* The MusicXML plug-in, in `build/native/Plugins`. The MusicKit finds it once it
+  is in `~/Library/MusicKitPlugins`.
+
+Sound files are read and written by macOS itself (`Frameworks/SndKit_Native`), in
+place of libsndfile. Programs that play sound files also open the sound input, so
+macOS asks to let them use the microphone.
+
+The Midi programs need a MIDI device. They have been started, but not tried with
+one; recsnd has not been tried either.
+
+Not built:
+
+* Ensemble, edsnd, WaveEdit, ResonSound, ResoLab, SineGen, PerformerExample,
+  MusicKitPrefs: written for NeXTSTEP's own windows and Display PostScript. They
+  would have to be rewritten.
+* QP, QuintClusters, playscorefile-qp, process_soundfiles_dsp,
+  exampleUnitGenerator, dspwrap: they need the 56001, its boards or its tools.
+* playmidifile, recordmidifile: they use the NeXT's MIDI driver directly.
+  playscorefilemidi and MidiFilePlayback do the same work.
+* ScoreInspector, the SndView palette, fixedpolicy: parts of the NeXT's Workspace,
+  Interface Builder and scheduler.
+* SignalProcessing: needs the VST 2 headers, an MP3 library and Xcode. PatchCord's
+  AxonNGC77 and segment panels are `.xib` files, which also need Xcode.
+* example2: only a fragment is here.
+
 ## Faults in the MusicKit itself
 
 Playing scores again uncovered faults that the stubs had hidden. Those that
@@ -115,3 +158,8 @@ affect any use of the MusicKit, with or without this engine:
 * `MKOrchestra.m`: stray semicolons made `FOREACHORCH` loops run once, and a
   reused unit generator was not retained. Modulus memory and the memory
   configuration, removed in an unfinished change in 2004, are restored.
+* `MKOrchestra.m`: `init` made a second orchestra for the same DSP each time, and
+  the orchestras already there were left pointing to freed memory. Any program
+  that started, stopped and started again could crash.
+* `PerformSound.m`: the sound buffer size was read into a half-filled 64-bit
+  variable, and a Mac without a sound input crashed or could not play.

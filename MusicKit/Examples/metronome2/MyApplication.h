@@ -1,6 +1,6 @@
-#import <appkit/appkit.h>
+#import <AppKit/AppKit.h>
 
-@interface MyApplication:Application {
+@interface MyApplication:NSApplication {
     id	tempoSlider,synthIns,cond,perf;
 }
 

@@ -1,20 +1,19 @@
 #ifndef __MK_Envy_H___
 #define __MK_Envy_H___
-#import <musickit/SynthPatch.h>
-#import <musickit/Envelope.h>
+#import <MusicKit/MusicKit.h>
 
 /* Interface for example SynthPatch Envy. */
-@interface Envy:SynthPatch
+@interface Envy:MKSynthPatch
 {
     /* Amplitude parameters. */
-    Envelope *ampEnv;/* the Envelope object for amplitude */
+    MKEnvelope *ampEnv;/* the Envelope object for amplitude */
     double  amp1,    /* amplitude scaler */
             amp0,    /* amplitude offset */
             ampAtt,  /* ampEnv attack duration in seconds */
             ampRel;  /* ampEnv release duration in seconds */
 
     /* Frequency parameters. */     
-    Envelope *freqEnv;/* the Envelope object for frequency */
+    MKEnvelope *freqEnv;/* the Envelope object for frequency */
     double  freq1,    /* frequency scaler */
             freq0,    /* frequency offset */
             freqAtt,  /* freqEnv attack duration in seconds */

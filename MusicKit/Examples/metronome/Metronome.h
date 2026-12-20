@@ -1,8 +1,8 @@
 #import <AppKit/AppKit.h>
 #import <MusicKit/MusicKit.h>
-//#import <MKSynthPatches/Pluck.h>
+#import <MKSynthPatches/Pluck.h>
 
-@interface Metronome: NSObject 
+@interface Metronome: NSApplication 
 {
     id	tempoSlider;
     MKNote *aNote;

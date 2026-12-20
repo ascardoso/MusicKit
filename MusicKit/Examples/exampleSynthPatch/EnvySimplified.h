@@ -1,9 +1,9 @@
 #ifndef __MK_EnvySimplified_H___
 #define __MK_EnvySimplified_H___
-#import <musickit/SynthPatch.h>
+#import <MusicKit/MusicKit.h>
 
 /* Interface for example SynthPatch EnvySimplified. */
-@interface EnvySimplified:SynthPatch
+@interface EnvySimplified:MKSynthPatch
 {
 }
 

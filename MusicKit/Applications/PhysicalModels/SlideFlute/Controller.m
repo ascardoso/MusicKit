@@ -21,9 +21,9 @@ static MKMidi *midiIn;
 
 - play:sender
 {
-    int		MY_outAmp = [[MKNote class] parName: "MY_outAmp"];
-    int		MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
-    int		MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+    int		MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
     double xAmpArray[] = {0.0,0.2,1.0,2.0}; 
     double yAmpArray[] = {0.0,0.0,1.0,0.0};
     id ampEnvelope;
@@ -86,18 +86,22 @@ static MKMidi *midiIn;
     else	{
         [MKConductor lockPerformance];
 	[[theIns noteReceiver] receiveNote:theNoteOff];
-	[theNote free];
-	[theNoteUpdate free];
-	[theNoteOff free];
+	[theNote release]; theNote = nil;
+	[theNoteUpdate release]; theNoteUpdate = nil;
+	[theNoteOff release]; theNoteOff = nil;
 	[MKConductor finishPerformance];       
 	[MKConductor unlockPerformance];
+	[midiIn close];
+	[theOrch close];
+	[theIns release];
+	theIns = nil;
     }
     return self;
 }
 
 - changeVelocity: (double) velocity;
 {
-    int		MY_envelopeSlew = [[MKNote class] parName: "MY_envelopeSlew"];
+    int		MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
     double temp;
     [MKConductor lockPerformance];
     temp = (velocity - 128.0) / 128.0;
@@ -109,15 +113,15 @@ static MKMidi *midiIn;
 
 - changeAmps:sender
 {
-    int		MY_outAmp = [[MKNote class] parName: "MY_outAmp"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
     double temp;
     
     [MKConductor lockPerformance];
-    temp = [[sender cellAt: 0 : 0] doubleValue];
-    [[ampPots cellAt: 0 : 0] setDoubleValue: temp];
+    temp = [[sender cellAtRow: 0 column: 0] doubleValue];
+    [[ampPots cellAtRow: 0 column: 0] setDoubleValue: temp];
     [theNoteUpdate setPar:MK_amp1 toDouble: temp];  
-    temp = [[sender cellAt: 1 : 0] doubleValue];
-    [[ampPots cellAt: 1 : 0] setDoubleValue: temp];
+    temp = [[sender cellAtRow: 1 column: 0] doubleValue];
+    [[ampPots cellAtRow: 1 column: 0] setDoubleValue: temp];
     [theNoteUpdate setPar:MY_outAmp toDouble: temp];  
     [[theIns noteReceiver] receiveNote:theNoteUpdate];
     [MKConductor unlockPerformance];
@@ -126,13 +130,13 @@ static MKMidi *midiIn;
 
 - changeAmpsQuick: (double) inValue : (double) outValue
 {
-    int		MY_outAmp = [[MKNote class] parName: "MY_outAmp"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
         
     [MKConductor lockPerformance];
     [theNoteUpdate setPar:MK_amp1 toDouble: inValue];  
     [theNoteUpdate setPar:MY_outAmp toDouble: outValue];  
-    [[ampFields cellAt: 0 : 0] setDoubleValue: inValue];
-    [[ampFields cellAt: 1 : 0] setDoubleValue: outValue];
+    [[ampFields cellAtRow: 0 column: 0] setDoubleValue: inValue];
+    [[ampFields cellAtRow: 1 column: 0] setDoubleValue: outValue];
     [[theIns noteReceiver] receiveNote:theNoteUpdate];
     [MKConductor unlockPerformance];
     return self;
@@ -140,7 +144,7 @@ static MKMidi *midiIn;
 
 - changeSlide:sender
 {
-    int		MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
     double temp;
     
     [MKConductor lockPerformance];
@@ -155,7 +159,7 @@ static MKMidi *midiIn;
 
 - changeSlideQuick: (double) value
 {
-    int		MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
     double temp;
     
     [MKConductor lockPerformance];
@@ -169,7 +173,7 @@ static MKMidi *midiIn;
 
 - changeEmbouchure:sender
 {
-    int		MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
+    int		MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
     double temp;
     
     [MKConductor lockPerformance];
@@ -184,7 +188,7 @@ static MKMidi *midiIn;
 
 - changeEmbouchureQuick:(double) value;
 {
-    int		MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
+    int		MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
     double temp;
 
     [MKConductor lockPerformance];
@@ -197,12 +201,12 @@ static MKMidi *midiIn;
 
 - changeNoiseVolume:sender
 {
-    int		MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
+    int		MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
     double temp;
     
     [MKConductor lockPerformance];
     temp = [sender doubleValue];
-    [[ampPots cellAt: 2 : 0] setDoubleValue: temp];
+    [[ampPots cellAtRow: 2 column: 0] setDoubleValue: temp];
     [theNoteUpdate setPar:MY_noiseVolume toDouble: temp];  
     [[theIns noteReceiver] receiveNote:theNoteUpdate];
     [MKConductor unlockPerformance];
@@ -211,12 +215,12 @@ static MKMidi *midiIn;
 
 - changeNoiseVolumeQuick:(double) value;
 {
-    int		MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
+    int		MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
     double temp;
     
     [MKConductor lockPerformance];
     temp = value;
-    [[ampPots cellAt: 2 : 0] setDoubleValue: temp];
+    [[ampPots cellAtRow: 2 column: 0] setDoubleValue: temp];
     [theNoteUpdate setPar:MY_noiseVolume toDouble: temp];  
     [[theIns noteReceiver] receiveNote:theNoteUpdate];
     [MKConductor unlockPerformance];

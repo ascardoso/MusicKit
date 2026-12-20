@@ -1,7 +1,6 @@
 /* The following files must be imported. */
 #import <MusicKit/MusicKit.h>    
-#import <MKUnitGenerators/UnitGenerators.h> 
-#import "BiquadUGy.h"
+#import <MKUnitGenerators/MKUnitGenerators.h> 
 
 #import "HoseIns.h"
 
@@ -26,13 +25,13 @@ static int		ampAsymp,   /* amplitude envelope UG */
 			ampPp, /* amplitude patchpoint */
 			outPp; /* output patchpoint */
 
-+ (void)patchTemplateFor:aNote
++ patchTemplateFor:aNote
 {
     /* Step 1: Create (or return) the PatchTemplate. */
     static id theTemplate = nil;
     if (theTemplate)
       return theTemplate;
-    theTemplate = [PatchTemplate new];
+    theTemplate = [MKPatchTemplate new];
 
     /* Step 2:  Add the SynthElement specifications. */	
     ampAsymp = [theTemplate addUnitGenerator:[AsympUGx class]];
@@ -120,14 +119,14 @@ static int		ampAsymp,   /* amplitude envelope UG */
     double	myAmpRel = [aNote parAsDouble:MK_ampAtt];
 
 
-    int		MY_envelopeSlew = [[MKNote class] parName: @"MY_envelopeSlew"];
+    int		MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
     double	myEnvelopeSlew   = [aNote parAsDouble:MY_envelopeSlew];
 
-    int		MY_outAmp = [[MKNote class] parName: @"MY_outAmp"];
-    int		MY_dLineLength = [[MKNote class] parName: @"MY_dLineLength"];
-    int		MY_lipCoeff1 = [[MKNote class] parName: @"MY_lipCoeff1"];
-    int		MY_lipCoeff2 = [[MKNote class] parName: @"MY_lipCoeff2"];
-    int		MY_lipFiltGain = [[MKNote class] parName: @"MY_lipFiltGain"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+    int		MY_lipCoeff1 = [[MKNote class] parTagForName: @"MY_lipCoeff1"];
+    int		MY_lipCoeff2 = [[MKNote class] parTagForName: @"MY_lipCoeff2"];
+    int		MY_lipFiltGain = [[MKNote class] parTagForName: @"MY_lipFiltGain"];
     double	myOutAmp   = [aNote parAsDouble:MY_outAmp];
     double	myDLineLength   = [aNote parAsDouble:MY_dLineLength];
     double	myLipCoeff1 = [aNote parAsDouble:MY_lipCoeff1];
@@ -222,7 +221,7 @@ static int		ampAsymp,   /* amplitude envelope UG */
 
 - (void)noteOnSelf:aNote
 {
-    delayMemory = [Orchestra allocSynthData:MK_yData length:275];
+    delayMemory = [MKOrchestra allocSynthData:MK_yData length:275];
     [[self synthElementAt: delayLine] setDelayMemory: delayMemory];
     [delayMemory setToConstant:0 length:275 offset:0];  
     /* Apply the parameters to the patch. */	
@@ -232,7 +231,7 @@ static int		ampAsymp,   /* amplitude envelope UG */
     [[self synthElementAt:stereoOut] setInput:[self synthElementAt:gainPp]];
 
     /* Tell the UnitGenerators to begin running. */	
-    [synthElements makeObjectsPerform:@selector(run)]; 
+    [synthElements makeObjectsPerformSelector:@selector(run)]; 
 }
 
 - (void)noteUpdateSelf:aNote

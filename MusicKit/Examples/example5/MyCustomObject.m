@@ -1,6 +1,5 @@
 #import <MusicKit/MusicKit.h>
-#import <musickit/unitgenerators/Out2sumUGx.h>
-#import <musickit/unitgenerators/OscgUGxy.h>
+#import <MKUnitGenerators/MKUnitGenerators.h>
 #import <AppKit/AppKit.h>
 
 #import "MyCustomObject.h"

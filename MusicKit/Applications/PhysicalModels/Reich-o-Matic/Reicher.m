@@ -31,11 +31,18 @@ static double DUR[ARRNOTES];
 int perform_switch = 0;
 int numflutes = NUMFLUTES;
 
+/* Has the note played after a while, and then released. */
+static void playLater(MKNoteReceiver *receiver, MKNote *aNote, double delay)
+{
+	[receiver receiveNote:aNote withDelay:delay];
+	[[aNote conductor] sel:@selector(release) to:aNote withDelay:delay argCount:0];
+}
+
 - setup
 {
-	int MY_outAmp = [[MKNote class] parName: "MY_outAmp"];
-	int MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
-	int MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
+	int MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
+	int MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+	int MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
 
 	double D1,D2;
 	double panval,pan_incr;
@@ -47,7 +54,7 @@ int numflutes = NUMFLUTES;
 		
 		theOrch = [MKOrchestra new];
 	    if (![theOrch open]) {               
-			NXRunAlertPanel("Shoot Fire...", "Can't open the DSP", "darn.", NULL, NULL, "is it clear?");
+			NSRunAlertPanel(@"Shoot Fire...", @"Can't open the DSP", @"darn.", nil, nil);
 			exit(1);
 	    	}
 				              
@@ -95,7 +102,7 @@ int numflutes = NUMFLUTES;
 - StartAndStop:sender
 {
 	int i;
-	int MY_outAmp = [[MKNote class] parName: "MY_outAmp"];
+	int MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
 	
 	if (going == 0) {
 		[self setup];
@@ -124,16 +131,16 @@ int numflutes = NUMFLUTES;
     		[theNoteOff[i][0][0] setPar:MK_amp0 toDouble:0.0];	    	    	    
     		[theNoteOff[i][0][0] setPar:MK_amp1 toDouble:0.0];	    	    	    
 			[theNoteOff[i][0][0] setPar:MY_outAmp toDouble:0.0];
-			[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOff[i][0][0]];
-			
-			[theIns[i] free];
+			[[theIns[i] noteReceiver] receiveNote:theNoteOff[i][0][0]];
+			[theNoteOff[i][0][0] release];
+			[theIns[i] release];
 			}
 		[MKConductor unlockPerformance];
 
 		[MKConductor finishPerformance];
 		
 		[theOrch flushTimedMessages];
-		[theOrch free];
+		[theOrch close];
 
 		going = 0;
 		}
@@ -144,10 +151,10 @@ int numflutes = NUMFLUTES;
 
 - doPulsing;
 {
-	int MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
-	int MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
-	int MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
-	int MY_envelopeSlew = [[MKNote class] parName: "MY_envelopeSlew"];
+	int MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+	int MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
+	int MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
+	int MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
 	
 	double playspeed = 0.23;
 	double notedur = 0.17;
@@ -190,7 +197,8 @@ int numflutes = NUMFLUTES;
 		[theNoteUpdate[j] setPar:MY_dLineLength toDouble: (MINLENGTH + (MAXLENGTH - MINLENGTH) * D1)];	
 		[theNoteUpdate[j] setPar:MY_delay2Length toDouble: (MAXD2LENGTH * D2)];
 		[theNoteUpdate[j] setPar:MK_amp1 toDouble:0.0];
-		[[theIns[j] noteReceiver] receiveAndFreeNote:theNoteUpdate[j]];
+		[[theIns[j] noteReceiver] receiveNote:theNoteUpdate[j]];
+		[theNoteUpdate[j] release];
 
 		}
 
@@ -215,7 +223,7 @@ int numflutes = NUMFLUTES;
 			[theNoteOn[j][0][0] setPar:MK_amp1 toDouble:AMP1];
 			[theNoteOn[j][0][0] setPar:MY_envelopeSlew toDouble:0.001];	    
 			[theNoteOn[j][0][0] setPar:MY_noiseVolume toDouble:0.007];
-			[[theIns[j] noteReceiver] receiveAndFreeNote:theNoteOn[j][0][0] withDelay:playtime];
+			playLater([theIns[j] noteReceiver], theNoteOn[j][0][0], playtime);
 
 			theNoteOff[j][0][0] = [MKNote new];
 			[theNoteOff[j][0][0] setNoteType:MK_noteUpdate]; 
@@ -223,7 +231,7 @@ int numflutes = NUMFLUTES;
 			[theNoteOff[j][0][0] setPar:MK_amp1 toDouble:0.0];
 			[theNoteOff[j][0][0] setPar:MY_envelopeSlew toDouble:1.0];	    
 			[theNoteOff[j][0][0] setPar:MY_noiseVolume toDouble:0.001];	    
-			[[theIns[j] noteReceiver] receiveAndFreeNote:theNoteOff[j][0][0] withDelay:playtime+notedur];
+			playLater([theIns[j] noteReceiver], theNoteOff[j][0][0], playtime+notedur);
 			
 		playtime = playtime + (playspeed + [theRand GetNumber:0.01]);
 		if ((i > halfway) && (turnflag == 0)) {
@@ -244,10 +252,10 @@ int numflutes = NUMFLUTES;
 
 - doCanon
 {
-	int MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
-	int MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
-	int MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
-	int MY_envelopeSlew = [[MKNote class] parName: "MY_envelopeSlew"];
+	int MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+	int MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
+	int MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
+	int MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
 
     int i,j,k;
     int nrunnotes;
@@ -388,7 +396,7 @@ int numflutes = NUMFLUTES;
 
 					[theNoteRun[i][j][k] setPar:MY_dLineLength toDouble: (MINLENGTH + (MAXLENGTH - MINLENGTH) * D1)];	
 					[theNoteRun[i][j][k] setPar:MY_delay2Length toDouble: (MAXD2LENGTH * D2)];
-	    			[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteRun[i][j][k] withDelay:playtime+canon_delay];
+	    			playLater([theIns[i] noteReceiver], theNoteRun[i][j][k], playtime+canon_delay);
 					canon_delay += (CANONPT + [theRand GetNumber:0.001]);
 					}
 				playtime += DUR[j];
@@ -415,7 +423,7 @@ int numflutes = NUMFLUTES;
 
 				[theNoteOn[i][j][0] setPar:MY_dLineLength toDouble: (MINLENGTH + (MAXLENGTH - MINLENGTH) * D1)];	
 				[theNoteOn[i][j][0] setPar:MY_delay2Length toDouble: (MAXD2LENGTH * D2)];
-	    		[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOn[i][j][0] withDelay:playtime+canon_delay];
+	    		playLater([theIns[i] noteReceiver], theNoteOn[i][j][0], playtime+canon_delay);
 
 				theNoteOff[i][j][0] = [MKNote new];
 	    		[theNoteOff[i][j][0] setNoteType:MK_noteUpdate]; 
@@ -424,7 +432,7 @@ int numflutes = NUMFLUTES;
     	    	[theNoteOff[i][j][0] setPar:MY_envelopeSlew toDouble:0.001];	    
     	    	[theNoteOff[i][j][0] setPar:MY_noiseVolume toDouble:0.0];
 		    
-	    		[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOff[i][j][0] withDelay:playtime+canon_delay+DUR[j]];
+	    		playLater([theIns[i] noteReceiver], theNoteOff[i][j][0], playtime+canon_delay+DUR[j]);
 				canon_delay += (CANONPT + [theRand GetNumber:0.001]);
 				}
 			playtime = 0.2 + playtime + (DUR[j] + [theRand GetNumber:0.01]);
@@ -441,10 +449,10 @@ int numflutes = NUMFLUTES;
 
 - doPhasing
 {
-	int MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
-	int MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
-	int MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
-	int MY_envelopeSlew = [[MKNote class] parName: "MY_envelopeSlew"];
+	int MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+	int MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
+	int MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
+	int MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
 
 	double D1,D2;
     int i,j;
@@ -493,7 +501,7 @@ int numflutes = NUMFLUTES;
 				
 			[theNoteOn[i][j][0] setPar:MY_dLineLength toDouble: (MINLENGTH + (MAXLENGTH - MINLENGTH) * D1)];	
 			[theNoteOn[i][j][0] setPar:MY_delay2Length toDouble: (MAXD2LENGTH * D2)];
-	    	[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOn[i][j][0] withDelay:playtime + ((float)i * phase_delay)];
+	    	playLater([theIns[i] noteReceiver], theNoteOn[i][j][0], playtime + ((float)i * phase_delay));
 
 
 			if (slurflags[j] == 0) {
@@ -504,7 +512,7 @@ int numflutes = NUMFLUTES;
     	    	[theNoteOff[i][j][0] setPar:MY_envelopeSlew toDouble:0.001];	    
     	    	[theNoteOff[i][j][0] setPar:MY_noiseVolume toDouble:0.0];
 		    
-	    		[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOff[i][j][0] withDelay:playtime+ ((float)i * phase_delay) + DUR[j]];
+	    		playLater([theIns[i] noteReceiver], theNoteOff[i][j][0], playtime+ ((float)i * phase_delay) + DUR[j]);
 				}
 			}
 		playtime = 0.2 + playtime + (DUR[j] + [theRand GetNumber:0.01]);
@@ -522,10 +530,10 @@ int numflutes = NUMFLUTES;
 
 -doInterlock
 {
-	int MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
-	int MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
-	int MY_delay2Length = [[MKNote class] parName: "MY_delay2Length"];
-	int MY_envelopeSlew = [[MKNote class] parName: "MY_envelopeSlew"];
+	int MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+	int MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
+	int MY_delay2Length = [[MKNote class] parTagForName: @"MY_delay2Length"];
+	int MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
 
     int i,j,k;
     double playtime;
@@ -595,7 +603,7 @@ int numflutes = NUMFLUTES;
 				
 				[theNoteOn[i][j][k] setPar:MY_dLineLength toDouble: (MINLENGTH + (MAXLENGTH - MINLENGTH) * D1)];	
 				[theNoteOn[i][j][k] setPar:MY_delay2Length toDouble: (MAXD2LENGTH * D2)];
-	    		[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOn[i][j][k] withDelay:playtime+cycle_delay];
+	    		playLater([theIns[i] noteReceiver], theNoteOn[i][j][k], playtime+cycle_delay);
 
 				theNoteOff[i][j][k] = [MKNote new];
 	    		[theNoteOff[i][j][k] setNoteType:MK_noteUpdate]; 
@@ -604,7 +612,7 @@ int numflutes = NUMFLUTES;
     	    	[theNoteOff[i][j][k] setPar:MY_envelopeSlew toDouble:0.001];	    
     	    	[theNoteOff[i][j][k] setPar:MY_noiseVolume toDouble:0.0];
 		   
-	    		[[theIns[i] noteReceiver] receiveAndFreeNote:theNoteOff[i][j][k] withDelay:playtime+cycle_delay+DUR[j]];
+	    		playLater([theIns[i] noteReceiver], theNoteOff[i][j][k], playtime+cycle_delay+DUR[j]);
 				playtime = playtime + (DUR[j] + [theRand GetNumber:0.01]);
 				}
 					

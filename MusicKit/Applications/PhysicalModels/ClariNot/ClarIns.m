@@ -1,6 +1,6 @@
 /* The following files must be imported. */
 #import <MusicKit/MusicKit.h>    
-#import <MKUnitGenerators/UnitGenerators.h> 
+#import <MKUnitGenerators/MKUnitGenerators.h> 
 
 #import "ClarIns.h"
 
@@ -46,7 +46,7 @@ static int		ampAsymp,   /* amplitude envelope UG */
     static id theTemplate = nil;
     if (theTemplate)
       return theTemplate;
-    theTemplate = [PatchTemplate new];
+    theTemplate = [MKPatchTemplate new];
 
     /* Step 2:  Add the SynthElement specifications. */	
     ampAsymp = [theTemplate addUnitGenerator:[AsympUGx class]];
@@ -182,19 +182,19 @@ static int		ampAsymp,   /* amplitude envelope UG */
     double	myAmpRel = [aNote parAsDouble:MK_ampAtt];
 
 
-    int		MY_envelopeSlew = [[MKNote class] parName: "MY_envelopeSlew"];
+    int		MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
     double	myEnvelopeSlew   = [aNote parAsDouble:MY_envelopeSlew];
 
-    int		MY_noiseVolume = [[MKNote class] parName: "MY_noiseVolume"];
+    int		MY_noiseVolume = [[MKNote class] parTagForName: @"MY_noiseVolume"];
     double	myNoiseVolume   = [aNote parAsDouble:MY_noiseVolume];
 
-    int		MY_outAmp = [[MKNote class] parName: "MY_outAmp"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
     double	myOutAmp   = [aNote parAsDouble:MY_outAmp];
-    int		MY_dLineLength = [[MKNote class] parName: "MY_dLineLength"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
     double	myDLineLength   = [aNote parAsDouble:MY_dLineLength];
-    int		MY_dLineLength2 = [[MKNote class] parName: "MY_dLineLength2"];
+    int		MY_dLineLength2 = [[MKNote class] parTagForName: @"MY_dLineLength2"];
     double	myDLineLength2   = [aNote parAsDouble:MY_dLineLength2];
-    int		MY_dLine2Gain = [[MKNote class] parName: "MY_dLine2Gain"];
+    int		MY_dLine2Gain = [[MKNote class] parTagForName: @"MY_dLine2Gain"];
     double	myDLine2Gain   = [aNote parAsDouble:MY_dLine2Gain];
 
     double	myPortamento = [aNote parAsDouble:MK_portamento];
@@ -298,10 +298,10 @@ static int		ampAsymp,   /* amplitude envelope UG */
 
 - noteOnSelf:aNote
 {
-    delayMemory = [Orchestra allocSynthData:MK_yData length:100];
+    delayMemory = [MKOrchestra allocSynthData:MK_yData length:100];
     [[self synthElementAt: delayLine] setDelayMemory: delayMemory];
     [delayMemory setToConstant:0 length:50 offset:0];  
-    delayMemory2 = [Orchestra allocSynthData:MK_yData length:50];
+    delayMemory2 = [MKOrchestra allocSynthData:MK_yData length:50];
     [[self synthElementAt: delayLine2] setDelayMemory: delayMemory2];
     [delayMemory setToConstant:0 length:20 offset:0];  
     /* Apply the parameters to the patch. */	
@@ -311,7 +311,7 @@ static int		ampAsymp,   /* amplitude envelope UG */
     [[self synthElementAt:stereoOut] setInput:[self synthElementAt:gainPp]];
 
     /* Tell the UnitGenerators to begin running. */	
-    [synthElements makeObjectsPerform:@selector(run)];
+    [synthElements makeObjectsPerformSelector:@selector(run)];
 
     return self;
 }

@@ -20,7 +20,7 @@
    See README for details.
 */
 
-#import <MKUnitGenerators/UnitGenerators.h> 
+#import <MKUnitGenerators/MKUnitGenerators.h> 
 #import "EnvySimplified.h"
 
 @implementation EnvySimplified
@@ -30,10 +30,10 @@ static int ampAsymp, freqAsymp, osc, stereoOut, ampPp, freqPp, outPp;
 +patchTemplateFor:aNote
 {   /* Returns a template describing the UnitGenerators and Patchpoints that
        comprise the patch. */
-    static PatchTemplate *theTemplate = nil;
+    static MKPatchTemplate *theTemplate = nil;
     if (theTemplate)           
 	return theTemplate;
-    theTemplate = [[PatchTemplate alloc] init];
+    theTemplate = [[MKPatchTemplate alloc] init];
     ampAsymp    = [theTemplate addUnitGenerator:[AsympUGx class]];
     freqAsymp   = [theTemplate addUnitGenerator:[AsympUGy class]];
     osc         = [theTemplate addUnitGenerator:[OscgafiUGxxyy class]];
@@ -60,11 +60,11 @@ static int ampAsymp, freqAsymp, osc, stereoOut, ampPp, freqPp, outPp;
 
 - noteOnSelf:aNote
 {   /* Sent when a noteOn is received */
-    Envelope *ampEnv = [aNote parAsEnvelope:MK_ampEnv];
+    MKEnvelope *ampEnv = [aNote parAsEnvelope:MK_ampEnv];
     double amp    = [aNote parAsDouble:MK_amp];
     double ampAtt = [aNote parAsDouble:MK_ampAtt];
     double ampRel = [aNote parAsDouble:MK_ampRel];
-    Envelope *freqEnv = [aNote parAsEnvelope:MK_freqEnv];
+    MKEnvelope *freqEnv = [aNote parAsEnvelope:MK_freqEnv];
     double freq0   = [aNote parAsDouble:MK_freq0];
     double freq1   = [aNote freq];
     double freqAtt = [aNote parAsDouble:MK_freqAtt];
@@ -77,7 +77,7 @@ static int ampAsymp, freqAsymp, osc, stereoOut, ampPp, freqPp, outPp;
 		  freqAtt, freqRel, MK_NODVAL, MK_phraseOn); /* Freq env */
     [SE(stereoOut) setBearing:bearing];      
     [SE(stereoOut) setInput:SE(outPp)]; /* Make connection to output */
-    [synthElements makeObjectsPerform:@selector(run)]; /* Broadcast "run" */
+    [synthElements makeObjectsPerformSelector:@selector(run)]; /* Broadcast "run" */
     return self;
 }    
 

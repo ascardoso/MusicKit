@@ -1,4 +1,4 @@
-@interface Bark : SynthPatch
+@interface Bark : MKSynthPatch
 {
 	id LoochWave;
 }
@@ -8,6 +8,6 @@
 - noteUpdateSelf:aNote;
 - (double)noteOffSelf:aNote;
 - noteEndSelf;
-- initialize;
+- init;
 
 @end

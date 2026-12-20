@@ -6,8 +6,9 @@ int main (int argc, const char *argv[])
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     Snd *snd;
     short *data, *dataEnd, *dataStart, wd;
-    short maxAmp, minAmp;
-    int sampNum, argumentIndex;
+    int maxAmp, minAmp;
+    int argumentIndex;
+    long sampNum;
     double time;
     
     if (argc < 2) {
@@ -22,6 +23,8 @@ int main (int argc, const char *argv[])
 	    NSLog(@"Can't find file %@\n", inFile);
 	    exit(1);
         }
+        /* Sound files are read as floating point, whatever is in them. */
+        [snd convertToSampleFormat: SND_FORMAT_LINEAR_16];
         if ([snd dataFormat] != SND_FORMAT_LINEAR_16) {
 	    NSLog(@"Input file must be in 16-bit linear format.\n");
 	    exit(1);
@@ -31,9 +34,9 @@ int main (int argc, const char *argv[])
         dataStart = data;
         maxAmp = 0;
         minAmp = 0;
-        sampNum = (int) dataStart;
+        sampNum = 0;
         while (data < dataEnd) {
-	    wd = NSSwapBigShortToHost(*data);
+	    wd = *data;
 	    if (wd > maxAmp) {
 		maxAmp = wd;
 		sampNum = data - dataStart;
@@ -48,7 +51,7 @@ int main (int argc, const char *argv[])
         time = (double) sampNum / (double) ([snd samplingRate]);
         if (-minAmp > maxAmp)
 	    maxAmp = -minAmp;
-        NSLog(@"Maxamp is %f at time %f (%s).\n", maxAmp, time, inFile);
+        NSLog(@"Maxamp is %d at time %f (%@).\n", maxAmp, time, inFile);
 	[snd release];
     }
     [pool release];

@@ -2,7 +2,7 @@
 
 #import "MyObject.h"
 #import <MusicKit/MusicKit.h>
-//#import <MusicKit/MKSynthPatches/Pluck.h>
+#import <MKSynthPatches/Pluck.h>
 #import <AppKit/AppKit.h>
 
 @implementation MyObject
@@ -97,7 +97,7 @@ static double ranNum()
     j=0;
     k=0;
     time = 0;
-    [aPart freeNotes];       /* Just empty old part. */
+    [aPart removeAllNotes];       /* Just empty old part. */
     while(i<numEighthNotes || j<numSixteenthNotes || k<numQuarterNotes) {
 	x = ranNum();
 	if (x > .666) {
@@ -141,6 +141,7 @@ static double ranNum()
 /* Toggle play/stop */ 
 - play:sender
 {
+    startStopButton = sender;
     if ([MKConductor inPerformance]) {
       [MKConductor finishPerformance];
       return self;

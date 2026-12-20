@@ -19,6 +19,6 @@
 	<key>NSMainNibFile</key>
 	<string>metronome</string>
 	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
+	<string>Metronome</string>
 </dict>
 </plist>

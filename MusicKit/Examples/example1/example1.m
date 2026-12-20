@@ -11,7 +11,11 @@ int main (int argc, const char *argv[])
     MKScore *aScore;
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *testPath = @"/tmp/test.score";
-    NSString *playString = [NSString stringWithFormat:@"playscore %@",testPath];
+    /* Use the playscore beside this program, if there is one. */
+    NSString *playscore = [[[[NSBundle mainBundle] executablePath] stringByDeletingLastPathComponent]
+			      stringByAppendingPathComponent: @"playscore"];
+    BOOL isBeside = [fm isExecutableFileAtPath: playscore];
+    NSString *playString = [NSString stringWithFormat: @"'%@' %@", isBeside ? playscore : @"playscore", testPath];
 
     aScore = [[MKScore alloc] init];
     aPart = [[MKPart alloc] init];
@@ -27,7 +31,7 @@ int main (int argc, const char *argv[])
     [partInfo setPar: MK_synthPatch toString: @"Pluck"];
     [aPart setInfoNote: partInfo];
     [aScore writeScorefile: @"/tmp/test.score"];
-    if ([fm fileExistsAtPath:@"/usr/local/bin/playscore"] || [fm fileExistsAtPath:@"/usr/bin/playscore"]) {
+    if (isBeside || [fm fileExistsAtPath:@"/usr/local/bin/playscore"] || [fm fileExistsAtPath:@"/usr/bin/playscore"]) {
         system([playString fileSystemRepresentation]);  /* play the thing */
     } else {
         fprintf(stderr,"Could not find playscore in /usr/bin or /usr/local/bin.\n");

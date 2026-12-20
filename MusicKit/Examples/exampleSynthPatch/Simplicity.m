@@ -1,4 +1,4 @@
-#import <MKUnitGenerators/UnitGenerators.h> 
+#import <MKUnitGenerators/MKUnitGenerators.h> 
 #import "Simplicity.h"
 
 /* We call our simple SynthPatch 'Simplicity'. */
@@ -21,7 +21,7 @@ static int	osc,        	/* sine wave UnitGenerator */
     static MKPatchTemplate *theTemplate = nil;
     if (theTemplate)
 	return theTemplate;
-    theTemplate = [[PatchTemplate alloc] init];
+    theTemplate = [[MKPatchTemplate alloc] init];
 
     /* Step 2: Add synthElement specifications to the PatchTemplate.  
 	  The first two are UnitGenerators; the last is a SynthData 
@@ -73,7 +73,7 @@ static int	osc,        	/* sine wave UnitGenerator */
 
     [[self synthElementAt:stereoOut] 
      setInput:[self synthElementAt:outPatchpoint]];
-    [synthElements makeObjectsPerform:@selector(run)]; 
+    [synthElements makeObjectsPerformSelector:@selector(run)]; 
 
     return self;
 }

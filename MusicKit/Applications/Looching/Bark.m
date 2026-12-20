@@ -1,27 +1,11 @@
 /* The following files must be imported. */
-#ifndef UNITGENERATORS_H
-#define UNITGENERATORS_H
-
 #import <MusicKit/MusicKit.h>
-#import	<MKUnitGenerators/Add2UGxxx.h> 
-#import <MKUnitGenerators/Add2UGyyy.h> 
-#import <MKUnitGenerators/AsympUGy.h> 
-#import <MKUnitGenerators/DelayUGyxx.h> 
-#import <MKUnitGenerators/Mul2UGyyy.h> 
-#import <MKUnitGenerators/OscgUGyy.h> 
-#import <MKUnitGenerators/OscgafiUGxyyy.h> 
-#import <MKUnitGenerators/Out1aUGx.h> 
-#import <MKUnitGenerators/Out1bUGy.h> 
+#import <MKUnitGenerators/MKUnitGenerators.h>
 
-#define MK_OSCFREQSCALE 256.0 /* Used by Oscg and Oscgaf */
-#endif UNITGENERATORS_H
 
 #import "Bark.h"
 
-@implementation Bark:SynthPatch
-{
-	id LoochWave;
-}
+@implementation Bark
 
 static int i = 0;
 
@@ -60,7 +44,7 @@ static int	osc[2],        	/* wave UG */
 // I took this out to give me four different templates for 4 delay lines
 //    if (theTemplate)
 //      return theTemplate;
-    theTemplate = [PatchTemplate new];
+    theTemplate = [MKPatchTemplate new];
 
     /* Step 2: Add synthElement specifications to the PatchTemplate.  */
     ampEnvUG = [theTemplate addUnitGenerator:[AsympUGy class]];
@@ -169,32 +153,32 @@ static int	osc[2],        	/* wave UG */
 		}
 
 	/* Apply frequency if present. */
-	if (myFreq0 != MAXDOUBLE) {
+	if (!MKIsNoDVal(myFreq0)) {
 		FreqInc = [[self synthElementAt:osc[0]] incAtFreq:myFreq0];
 		[[self synthElementAt:vibBaseUG[0]] setConstant:FreqInc];
 		}
-	if (myFreq1 != MAXDOUBLE) {
+	if (!MKIsNoDVal(myFreq1)) {
 		FreqInc = [[self synthElementAt:osc[1]] incAtFreq:myFreq1];
 		[[self synthElementAt:vibBaseUG[1]] setConstant:FreqInc];
 		}
 	
 	/* Apply vibrato freq if present */
-	if (myVibFreq0 != MAXDOUBLE) {
+	if (!MKIsNoDVal(myVibFreq0)) {
 		[[self synthElementAt:freqOscUG[0]] setFreq:myVibFreq0];
 		}
-	if (myVibFreq1 != MAXDOUBLE) {
+	if (!MKIsNoDVal(myVibFreq1)) {
 		[[self synthElementAt:freqOscUG[1]] setFreq:myVibFreq1];
 		}
 	
 	/* Apply vibrato amplitude if present (amp in Hz) */
-	if (myVibAmp0 != MAXDOUBLE) {
+	if (!MKIsNoDVal(myVibAmp0)) {
 		FreqInc = [[self synthElementAt:osc[0]] incAtFreq:myFreq0];
 		FreqIncHi = [[self synthElementAt:osc[0]]
 					incAtFreq:(myFreq0+myVibAmp0)];
 		[[self synthElementAt:vibDeviateUG[0]]
 					setConstant:(FreqIncHi-FreqInc)];
 		}
-	if (myVibAmp1 != MAXDOUBLE) {
+	if (!MKIsNoDVal(myVibAmp1)) {
 		FreqInc = [[self synthElementAt:osc[1]] incAtFreq:myFreq1];
 		FreqIncHi = [[self synthElementAt:osc[1]]
 					incAtFreq:(myFreq1+myVibAmp1)];
@@ -203,11 +187,11 @@ static int	osc[2],        	/* wave UG */
 		}
 
 	/* Apply amplitude if present. */
-	if (myAmp != MAXDOUBLE)
+	if (!MKIsNoDVal(myAmp))
 		[[self synthElementAt:ampEnvUG] setTargetVal:myAmp];
 
 //	/* Apply bearing if present. */
-//	if (myBearing != MAXDOUBLE)
+//	if (!MKIsNoDVal(myBearing))
 //		[[self synthElementAt:stereoOut] setBearing:myBearing];
       
 }
@@ -226,7 +210,7 @@ static int	osc[2],        	/* wave UG */
                  setInput:[self synthElementAt:outPatchpointA]];
 	[[self synthElementAt:stereoOutB] 
                  setInput:[self synthElementAt:outPatchpointB]];
-	[synthElements makeObjectsPerform:@selector(run)]; 
+	[synthElements makeObjectsPerformSelector:@selector(run)]; 
 
 	return self;
 }
@@ -258,9 +242,9 @@ static int	osc[2],        	/* wave UG */
 }
 
 
-- initialize
+- init
 {
-    /* Initialize is automatically sent once when an instance is created, after
+    /* init is automatically sent once when an instance is created, after
        it's patch has been loaded. */    
     [[self synthElementAt:osc[0]] setTable:nil defaultToSineROM:YES];
     /* full output for vibrato */

@@ -1,4 +1,4 @@
-#import <musickit/musickit.h>
+#import <MusicKit/MusicKit.h>
 #import "SimplePerformer.h"
 
 
@@ -7,8 +7,8 @@
 -init
 {
     [super init];
-    [self addNoteSender:[[NoteSender alloc] init]];
-    aNote = [[Note alloc] init];          /* A note we'll use over and over */
+    [self addNoteSender:[[MKNoteSender alloc] init]];
+    aNote = [[MKNote alloc] init];          /* A note we'll use over and over */
     [aNote setNoteType:MK_noteOn];
     [aNote setNoteTag:MKNoteTag()];
     return self;

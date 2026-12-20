@@ -40,9 +40,6 @@
 - (void)openDoc:sender
 {
 	NSArray *fileTypes = [NSArray arrayWithObjects: @"score", @"playscore", nil];
-        NSString *errorMsg = @"Can't find scorefile ";
-	MKScore *aScore;
-	Document *newDoc;
 
         if (!scorePlayer) scorePlayer = [[PlayScore alloc] init];
 	if (!openPanel)
@@ -50,20 +47,41 @@
 	[openPanel setAllowsMultipleSelection:NO];
         if (![openPanel runModalForDirectory:@"" file:@"" types:fileTypes])
 		return;
-	aScore = [[MKScore alloc] init];
-	if (![aScore readScorefile:[openPanel filename]]) {
-		NSRunAlertPanel(@"PianoRoll", [errorMsg stringByAppendingString: [openPanel filename]], @"OK", nil, nil);
-		return;
+	[self openScorefile:[openPanel filename]];
+}
+
+- (BOOL)openScorefile:(NSString *)filename
+{
+	MKScore *aScore = [[MKScore alloc] init];
+	Document *newDoc;
+
+	if (![aScore readScorefile:filename]) {
+		NSRunAlertPanel(@"PianoRoll", [@"Can't find scorefile " stringByAppendingString: filename], @"OK", nil, nil);
+		[aScore release];
+		return NO;
 	}
 	if ([[aScore parts] count] == 0) {
 		NSRunAlertPanel(@"PianoRoll", @"No parts in file.", @"OK", nil, nil);
-		return;
+		[aScore release];
+		return NO;
 	}
 	newDoc = [[Document alloc] initWithScore:aScore];
-        [aScore release];
-	[newDoc setName:[openPanel filename]];
-	[[newDoc docWindow] setTitleWithRepresentedFilename:[openPanel filename]];
-	[docList addObject:newDoc]; 
+	[aScore release];
+	[newDoc setName:filename];
+	[[newDoc docWindow] setTitleWithRepresentedFilename:filename];
+	[docList addObject:newDoc];
+	return YES;
+}
+
+/* For scorefiles that are opened from the Finder. */
+- (void) awakeFromNib
+{
+	[NSApp setDelegate:(id) self];
+}
+
+- (BOOL) application:(NSApplication *)app openFile:(NSString *)filename
+{
+	return [self openScorefile:filename];
 }
 
 - (void)saveDocAs:sender

@@ -24,11 +24,11 @@ static MKMidi *midiIn;
 
 - (void)play:sender
 {
-    int		MY_outAmp = [[MKNote class] parName: @"MY_outAmp"];
-    int		MY_dLineLength = [[MKNote class] parName: @"MY_dLineLength"];
-    int		MY_lipCoeff1 = [[MKNote class] parName: @"MY_lipCoeff1"];
-    int		MY_lipCoeff2 = [[MKNote class] parName: @"MY_lipCoeff2"];
-    int		MY_lipFiltGain = [[MKNote class] parName: @"MY_lipFiltGain"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
+    int		MY_lipCoeff1 = [[MKNote class] parTagForName: @"MY_lipCoeff1"];
+    int		MY_lipCoeff2 = [[MKNote class] parTagForName: @"MY_lipCoeff2"];
+    int		MY_lipFiltGain = [[MKNote class] parTagForName: @"MY_lipFiltGain"];
     double xAmpArray[] = {0.0,0.2,1.0,2.0}; 
     double yAmpArray[] = {0.0,0.0,1.0,0.0};
     id ampEnvelope;
@@ -93,17 +93,21 @@ static MKMidi *midiIn;
     else	{
         [MKConductor lockPerformance];
 	[[theIns noteReceiver] receiveNote:theNoteOff];
-	[theNote release];
-	[theNoteUpdate release];
-	[theNoteOff release];
+	[theNote release]; theNote = nil;
+	[theNoteUpdate release]; theNoteUpdate = nil;
+	[theNoteOff release]; theNoteOff = nil;
 	[MKConductor finishPerformance];       
 	[MKConductor unlockPerformance];
+	[midiIn close];
+	[theOrch close];
+	[theIns release];
+	theIns = nil;
     } 
 }
 
 - (void)changeVelocity:(double)velocity;
 {
-    int		MY_envelopeSlew = [[MKNote class] parName: @"MY_envelopeSlew"];
+    int		MY_envelopeSlew = [[MKNote class] parTagForName: @"MY_envelopeSlew"];
     double temp;
     [MKConductor lockPerformance];
     temp = (velocity - 128.0) / 128.0;
@@ -114,7 +118,7 @@ static MKMidi *midiIn;
 
 - (void)changeAmps:sender
 {
-    int		MY_outAmp = [[MKNote class] parName: @"MY_outAmp"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
     double temp;
     
     [MKConductor lockPerformance];
@@ -128,7 +132,7 @@ static MKMidi *midiIn;
 
 - changeAmpsQuick: (double) inValue : (double) outValue
 {
-    int		MY_outAmp = [[MKNote class] parName: @"MY_outAmp"];
+    int		MY_outAmp = [[MKNote class] parTagForName: @"MY_outAmp"];
     double temp;
     
     [MKConductor lockPerformance];
@@ -141,9 +145,9 @@ static MKMidi *midiIn;
 
 - (void)changeLip:sender
 {
-    int		MY_lipCoeff1 = [[MKNote class] parName: @"MY_lipCoeff1"];
-    int		MY_lipCoeff2 = [[MKNote class] parName: @"MY_lipCoeff2"];
-    int		MY_lipFiltGain = [[MKNote class] parName: @"MY_lipFiltGain"];
+    int		MY_lipCoeff1 = [[MKNote class] parTagForName: @"MY_lipCoeff1"];
+    int		MY_lipCoeff2 = [[MKNote class] parTagForName: @"MY_lipCoeff2"];
+    int		MY_lipFiltGain = [[MKNote class] parTagForName: @"MY_lipFiltGain"];
     double lipC1,lipC2,lipGain,mass,sprConstant,damping,deltaT;
     
     deltaT = 1.0 / 22050.0;
@@ -167,9 +171,9 @@ static MKMidi *midiIn;
 
 - changeLipQuick: (double) massValue : (double) springValue;
 {
-    int		MY_lipCoeff1 = [[MKNote class] parName: @"MY_lipCoeff1"];
-    int		MY_lipCoeff2 = [[MKNote class] parName: @"MY_lipCoeff2"];
-    int		MY_lipFiltGain = [[MKNote class] parName: @"MY_lipFiltGain"];
+    int		MY_lipCoeff1 = [[MKNote class] parTagForName: @"MY_lipCoeff1"];
+    int		MY_lipCoeff2 = [[MKNote class] parTagForName: @"MY_lipCoeff2"];
+    int		MY_lipFiltGain = [[MKNote class] parTagForName: @"MY_lipFiltGain"];
     double lipC1,lipC2,lipGain,mass,sprConstant,damping,deltaT;
     
     deltaT = 1.0 / 22050.0;
@@ -191,7 +195,7 @@ static MKMidi *midiIn;
 
 - (void)changeSlide:sender
 {
-    int		MY_dLineLength = [[MKNote class] parName: @"MY_dLineLength"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
     double temp;
     
     [MKConductor lockPerformance];
@@ -206,7 +210,7 @@ static MKMidi *midiIn;
 
 - (void)changeSlideQuick:(double)value
 {
-    int		MY_dLineLength = [[MKNote class] parName: @"MY_dLineLength"];
+    int		MY_dLineLength = [[MKNote class] parTagForName: @"MY_dLineLength"];
     double temp;
     
     [MKConductor lockPerformance];

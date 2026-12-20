@@ -1,42 +1,44 @@
-#import <appkit/appkit.h>
-#import <musickit/musickit.h>
-#import <musickit/synthpatches/Pluck.h>
+#import <AppKit/AppKit.h>
+#import <MusicKit/MusicKit.h>
+#import <MKSynthPatches/Pluck.h>
 #import "SimplePerformer.h"
 #import "MyApplication.h"
 
 @implementation MyApplication
 
 - setTempoFromSlider:sender {
-    [Conductor lockPerformance];
+    [MKConductor lockPerformance];
     [cond setTempo:[sender doubleValue]];
-    [Conductor unlockPerformance];
+    [MKConductor unlockPerformance];
     return self;
 }
 
-- appDidInit:sender  { /* Invoked when first message is sent to app */
-    [Orchestra setTimed:YES];             /* Use the DSP 'clock' */
-    [Orchestra new];                      /* Create Orchestra for all DSPs */
+/* Invoked once, when the application has started. */
+- (void) finishLaunching
+{
+    [super finishLaunching];
+    [MKOrchestra setTimed:YES];             /* Use the DSP 'clock' */
+    [MKOrchestra new];                      /* Create Orchestra for all DSPs */
     MKSetDeltaT(1.0);                     /* Scheduler advance   */
-    [Conductor setFinishWhenEmpty:NO];    /* Keep going forever  */
-    cond = [Conductor defaultConductor];
+    [MKConductor setFinishWhenEmpty:NO];    /* Keep going forever  */
+    cond = [MKConductor defaultConductor];
     perf = [[SimplePerformer alloc] init];
-    synthIns = [[SynthInstrument alloc] init];
+    synthIns = [[MKSynthInstrument alloc] init];
     [[synthIns noteReceiver] connect:[perf noteSender]];
     [synthIns setSynthPatchClass:[Pluck class]];
-    return self;
 }	
 
 - startStop:sender {
-    if ([Conductor inPerformance]) {
-	[Conductor lockPerformance];
-	[Conductor finishPerformance];
-	[Conductor unlockPerformance];
-	[Orchestra close];
+    if ([MKConductor inPerformance]) {
+	[MKConductor lockPerformance];
+	[MKConductor finishPerformance];
+	[MKConductor unlockPerformance];
+	[MKOrchestra close];
     } else {
-	[Orchestra open];
+	[MKOrchestra open];
 	[perf activate];
-	[Orchestra run]; 
-	[Conductor startPerformance];	    
+	[MKOrchestra run]; 
+	[MKConductor startPerformance];	    
     }
     return self;
 }

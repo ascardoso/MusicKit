@@ -102,20 +102,20 @@
 	    while (lastKeyNum<60) lastKeyNum += 12;
 	    if (![fastMode state])	{
 		for (i=0;i<20;i++) if (lastKeyNum==keyTable[i]) j = i;
-		if (j>=0) [[whiteKeys cellAt: 0 : j] performClick: self];
+		if (j>=0) [[whiteKeys cellAtRow: 0 column: j] performClick: self];
 		else {
-	             if (lastKeyNum==61) [[blackKeys1 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==63) [[blackKeys1 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==66) [[blackKeys2 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==68) [[blackKeys2 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==70) [[blackKeys2 cellAt: 0 : 2] performClick: self];
-	             if (lastKeyNum==73) [[blackKeys3 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==75) [[blackKeys3 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==78) [[blackKeys4 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==80) [[blackKeys4 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==82) [[blackKeys4 cellAt: 0 : 2] performClick: self];
-	             if (lastKeyNum==85) [[blackKeys5 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==87) [[blackKeys5 cellAt: 0 : 1] performClick: self];
+	             if (lastKeyNum==61) [[blackKeys1 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==63) [[blackKeys1 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==66) [[blackKeys2 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==68) [[blackKeys2 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==70) [[blackKeys2 cellAtRow: 0 column: 2] performClick: self];
+	             if (lastKeyNum==73) [[blackKeys3 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==75) [[blackKeys3 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==78) [[blackKeys4 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==80) [[blackKeys4 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==82) [[blackKeys4 cellAtRow: 0 column: 2] performClick: self];
+	             if (lastKeyNum==85) [[blackKeys5 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==87) [[blackKeys5 cellAtRow: 0 column: 1] performClick: self];
 	         }
 	    }
 	    else 	{
@@ -129,14 +129,14 @@
 	}
 	velocity = [aNote parAsDouble: MK_velocity];
 	[myHornController changeVelocity: velocity];
-	[[ampSliders cellAt: 0 : 0] setDoubleValue: 0.50 + (0.40 * velocity / 128.0)];
+	[[ampSliders cellAtRow: 0 column: 0] setDoubleValue: 0.50 + (0.40 * velocity / 128.0)];
 	[myHornController changeAmps: ampSliders];
     }
     else if ([aNote noteType] == MK_noteOff)	{
 	j = [aNote keyNum];
 //	printf(" %i \n",j);
 //	if (j == lastKeyNum)	{
-	    [[ampSliders cellAt: 0 : 0] setFloatValue: 0.0];
+	    [[ampSliders cellAtRow: 0 column: 0] setFloatValue: 0.0];
 	    [myHornController changeAmps: ampSliders];
 //	}
     }
@@ -149,8 +149,8 @@
 	    else if (act==THIN) {
 		value = MKGetNoteParAsInt(aNote,MK_pitchBend);
 		act = PASS;
-		[[modSliders cellAt: 0 : 0] setFloatValue: (value - 8192.0) / 8192.0];
-		[self pitchWheel: [modSliders cellAt: 0 : 0]];
+		[[modSliders cellAtRow: 0 column: 0] setFloatValue: (value - 8192.0) / 8192.0];
+		[self pitchWheel: [modSliders cellAtRow: 0 column: 0]];
 	    }
 	}
 	else if (MKIsNoteParPresent(aNote,MK_afterTouch)) {
@@ -159,8 +159,8 @@
 	    else if (act==THIN) {
 		value = MKGetNoteParAsInt(aNote,MK_afterTouch);
 		act = PASS;
-		[[modSliders cellAt: 0 : 2] setFloatValue: (value - 64.0) / 64.0];
-		[self volumePedal: [modSliders cellAt: 0 : 2]];
+		[[modSliders cellAtRow: 0 column: 2] setFloatValue: (value - 64.0) / 64.0];
+		[self volumePedal: [modSliders cellAtRow: 0 column: 2]];
 	    }
 	}
 	else if (MKIsNoteParPresent(aNote,MK_controlChange)) {
@@ -169,8 +169,8 @@
 	    else if (act==THIN) {
 		value = MKGetNoteParAsInt(aNote,MK_controlVal);
 		act = PASS;
-		[[modSliders cellAt: 0 : 1] setFloatValue: (value - 64.0) / 64.0];
-		[self modWheel1: [modSliders cellAt: 0 : 1]];
+		[[modSliders cellAtRow: 0 column: 1] setFloatValue: (value - 64.0) / 64.0];
+		[self modWheel1: [modSliders cellAtRow: 0 column: 1]];
 	    }
 	}
 	if (act==THIN) {
@@ -188,17 +188,17 @@
 
 - center:sender
 {
-    [[modSliders cellAt: 0 : 0] setFloatValue: 0.0];
-    [[modSliders cellAt: 0 : 1] setFloatValue: 0.0];
-    [[modSliders cellAt: 0 : 2] setFloatValue: 0.0];
-    [[modSliders cellAt: 0 : 3] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 0] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 1] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 2] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 3] setFloatValue: 0.0];
     return self;
 }
 
 - pitchWheel:sender
 {
     double temp;
-    temp = [[slide cellAt: 0 : 0] doubleValue];;
+    temp = [[slide cellAtRow: 0 column: 0] doubleValue];;
     temp -= [sender doubleValue];
     if (temp<0.0) temp = 0.0;
     if (temp>1.0) temp = 1.0;
@@ -225,11 +225,11 @@
 {
     double temp,tempInputAmp;
     temp = [sender doubleValue] * 0.3;
-    temp += [[ampSliders cellAt: 0  : 0] doubleValue];
+    temp += [[ampSliders cellAtRow: 0 column: 0] doubleValue];
     if (temp<0.0) temp = 0.0;
     if (temp>1.0) temp = 1.0;
     tempInputAmp = temp;
-    temp = [[ampSliders cellAt: 1  : 0] doubleValue];
+    temp = [[ampSliders cellAtRow: 1 column: 0] doubleValue];
     [myHornController changeAmpsQuick: tempInputAmp : temp];
     return self;
 }
@@ -250,7 +250,7 @@
 			if (sender==blackKeys5) keyNum = [[sender selectedCell] tag] * 2 + 85;
 //    printf("Key number = %i\n",keyNum);
     [slide setFloatValue: preset[keyNum - 60][0]];
-    [regMode selectCellAt: preset[keyNum - 60][2] : 0];
+    [regMode selectCellAtRow: preset[keyNum - 60][2] column: 0];
     [regSlider setFloatValue: preset[keyNum - 60][1]];
     [myHornController changeSlideQuick: preset[keyNum - 60][0] 
     			registerMode: (int) preset[keyNum - 60][2] 
@@ -258,5 +258,22 @@
     return self;
 }
 
+/* The modern version of the saved interface has no connections for these controls. */
+- (void) awakeFromNib
+{
+    id keys[6] = {whiteKeys, blackKeys1, blackKeys2, blackKeys3, blackKeys4, blackKeys5};
+    SEL wheels[3] = {@selector(pitchWheel:), @selector(modWheel1:), @selector(volumePedal:)};
+    int i;
+
+    for (i = 0; i < 6; i++) {
+	[keys[i] setTarget: self];
+	[keys[i] setAction: @selector(pressKey:)];
+    }
+    for (i = 0; i < 3; i++) {
+	[[modSliders cellAtRow: 0 column: i] setTarget: self];
+	[[modSliders cellAtRow: 0 column: i] setAction: wheels[i]];
+    }
+    [myHornController setValue: self forKey: @"myMidiHandler"];
+}
 
 @end

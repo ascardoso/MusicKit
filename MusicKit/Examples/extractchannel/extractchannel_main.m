@@ -40,10 +40,12 @@ int main (int argc, const char *argv[])
         exit(1);
     }
     channelCount = [sound channelCount];
-    if (channelCount >= 2) {
+    if (channelCount != 2) {
         NSLog(@"Input file must be stereo.\n");
         exit(1);
     }
+    /* Sound files are read as floating point, whatever is in them. */
+    [sound convertToSampleFormat: SND_FORMAT_LINEAR_16];
     if ([sound dataFormat] != SND_FORMAT_LINEAR_16) {
         NSLog(@"Input file must be in 16-bit linear format.\n");
         exit(1);

@@ -3,12 +3,9 @@
 
 #import "MidiController.h"
 #import "Controller.h"
-#import <appkit/appkit.h>
-#import <mididriver/midi_driver.h>
-#import <mididriver/midi_spec.h>
-#import <musickit/Note.h>
-#import <musickit/NoteSender.h>
-#import <musickit/params.h>
+#import <AppKit/AppKit.h>
+#import <MusicKit/midi_spec.h>
+#import <MusicKit/MusicKit.h>
 #import <libc.h>
 
     int keyTable[20] = {60,62,64,65,67,69,71,72,74,76,77,79,81,83,84,86,88,89};
@@ -81,7 +78,7 @@
     /* Sent when an instance is created. */
 {    
     [super init];
-    noteReceiver = [self addNoteReceiver:[[NoteReceiver alloc] init]];
+    noteReceiver = [self addNoteReceiver:[[MKNoteReceiver alloc] init]];
 //    noteSender = [self addNoteSender:[[NoteSender alloc] init]];
     [self reset];
     return self;
@@ -106,20 +103,20 @@
 	    while (lastKeyNum<60) lastKeyNum += 12;
 	    if (![fastMode state])	{
 		for (i=0;i<20;i++) if (lastKeyNum==keyTable[i]) j = i;
-		if (j>=0) [[whiteKeys cellAt: 0 : j] performClick: self];
+		if (j>=0) [[whiteKeys cellAtRow: 0 column: j] performClick: self];
 		else {
-	             if (lastKeyNum==61) [[blackKeys1 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==63) [[blackKeys1 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==66) [[blackKeys2 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==68) [[blackKeys2 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==70) [[blackKeys2 cellAt: 0 : 2] performClick: self];
-	             if (lastKeyNum==73) [[blackKeys3 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==75) [[blackKeys3 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==78) [[blackKeys4 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==80) [[blackKeys4 cellAt: 0 : 1] performClick: self];
-	             if (lastKeyNum==82) [[blackKeys4 cellAt: 0 : 2] performClick: self];
-	             if (lastKeyNum==85) [[blackKeys5 cellAt: 0 : 0] performClick: self];
-	             if (lastKeyNum==87) [[blackKeys5 cellAt: 0 : 1] performClick: self];
+	             if (lastKeyNum==61) [[blackKeys1 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==63) [[blackKeys1 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==66) [[blackKeys2 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==68) [[blackKeys2 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==70) [[blackKeys2 cellAtRow: 0 column: 2] performClick: self];
+	             if (lastKeyNum==73) [[blackKeys3 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==75) [[blackKeys3 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==78) [[blackKeys4 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==80) [[blackKeys4 cellAtRow: 0 column: 1] performClick: self];
+	             if (lastKeyNum==82) [[blackKeys4 cellAtRow: 0 column: 2] performClick: self];
+	             if (lastKeyNum==85) [[blackKeys5 cellAtRow: 0 column: 0] performClick: self];
+	             if (lastKeyNum==87) [[blackKeys5 cellAtRow: 0 column: 1] performClick: self];
 	         }
 	    }
 	    else 	{
@@ -131,14 +128,14 @@
 	}
 	velocity = [aNote parAsDouble: MK_velocity];
 	[myHornController changeVelocity: velocity];
-	[[ampSliders cellAt: 0 : 0] setDoubleValue: 0.50 + (0.40 * velocity / 128.0)];
+	[[ampSliders cellAtRow: 0 column: 0] setDoubleValue: 0.50 + (0.40 * velocity / 128.0)];
 	[myHornController changeAmps: ampSliders];
     }
     else if ([aNote noteType] == MK_noteOff)	{
 	j = [aNote keyNum];
 //	printf(" %i \n",j);
 //	if (j == lastKeyNum)	{
-	    [[ampSliders cellAt: 0 : 0] setFloatValue: 0.0];
+	    [[ampSliders cellAtRow: 0 column: 0] setFloatValue: 0.0];
 	    [myHornController changeAmps: ampSliders];
 //	}
     }
@@ -151,8 +148,8 @@
 	    else if (act==THIN) {
 		value = MKGetNoteParAsInt(aNote,MK_pitchBend);
 		act = PASS;
-		[[modSliders cellAt: 0 : 0] setFloatValue: (value - 8192.0) / 8192.0];
-		[self pitchWheel: [modSliders cellAt: 0 : 0]];
+		[[modSliders cellAtRow: 0 column: 0] setFloatValue: (value - 8192.0) / 8192.0];
+		[self pitchWheel: [modSliders cellAtRow: 0 column: 0]];
 	    }
 	}
 	else if (MKIsNoteParPresent(aNote,MK_afterTouch)) {
@@ -161,8 +158,8 @@
 	    else if (act==THIN) {
 		value = MKGetNoteParAsInt(aNote,MK_afterTouch);
 		act = PASS;
-		[[modSliders cellAt: 0 : 2] setFloatValue: (value - 64.0) / 64.0];
-		[self volumePedal: [modSliders cellAt: 0 : 2]];
+		[[modSliders cellAtRow: 0 column: 2] setFloatValue: (value - 64.0) / 64.0];
+		[self volumePedal: [modSliders cellAtRow: 0 column: 2]];
 	    }
 	}
 	else if (MKIsNoteParPresent(aNote,MK_controlChange)) {
@@ -171,8 +168,8 @@
 	    else if (act==THIN) {
 		value = MKGetNoteParAsInt(aNote,MK_controlVal);
 		act = PASS;
-		[[modSliders cellAt: 0 : 1] setFloatValue: (value - 64.0) / 64.0];
-		[self modWheel1: [modSliders cellAt: 0 : 1]];
+		[[modSliders cellAtRow: 0 column: 1] setFloatValue: (value - 64.0) / 64.0];
+		[self modWheel1: [modSliders cellAtRow: 0 column: 1]];
 	    }
 	}
 	if (act==THIN) {
@@ -190,17 +187,17 @@
 
 - center:sender
 {
-    [[modSliders cellAt: 0 : 0] setFloatValue: 0.0];
-    [[modSliders cellAt: 0 : 1] setFloatValue: 0.0];
-    [[modSliders cellAt: 0 : 2] setFloatValue: 0.0];
-    [[modSliders cellAt: 0 : 3] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 0] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 1] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 2] setFloatValue: 0.0];
+    [[modSliders cellAtRow: 0 column: 3] setFloatValue: 0.0];
     return self;
 }
 
 - pitchWheel:sender
 {
     double temp;
-    temp = [[slide cellAt: 0 : 0] doubleValue];;
+    temp = [[slide cellAtRow: 0 column: 0] doubleValue];;
     temp -= [sender doubleValue];
     if (temp<0.0) temp = 0.0;
     if (temp>1.0) temp = 1.0;
@@ -222,7 +219,7 @@
 - modWheel2:sender
 {
     double temp;
-    temp = [[ampSliders cellAt: 2 : 0] doubleValue];
+    temp = [[ampSliders cellAtRow: 2 column: 0] doubleValue];
     temp += [sender doubleValue];
     if (temp<0.0) temp = 0.0;
     if (temp>1.0) temp = 1.0;
@@ -234,11 +231,11 @@
 {
     double temp,tempInputAmp;
     temp = [sender doubleValue] * 0.3;
-    temp += [[ampSliders cellAt: 0  : 0] doubleValue];
+    temp += [[ampSliders cellAtRow: 0 column: 0] doubleValue];
     if (temp<0.0) temp = 0.0;
     if (temp>1.0) temp = 1.0;
     tempInputAmp = temp;
-    temp = [[ampSliders cellAt: 1  : 0] doubleValue];
+    temp = [[ampSliders cellAtRow: 1 column: 0] doubleValue];
     [myHornController changeAmpsQuick: tempInputAmp : temp];
     return self;
 }

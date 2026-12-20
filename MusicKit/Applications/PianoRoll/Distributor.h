@@ -19,6 +19,7 @@
 - setTadList:theList;
 - (void)closeDoc:sender;
 - (void)openDoc:sender;
+- (BOOL)openScorefile:(NSString *)filename;
 - (void)saveDocAs:sender;
 - (void)saveDoc:sender;
 - (void)showHelp:sender;

@@ -1,8 +1,6 @@
 #ifndef __MK_FM_H___
 #define __MK_FM_H___
-#import <musickit/SynthPatch.h>
-#import <musickit/WaveTable.h>
-#import <musickit/Envelope.h>
+#import <MusicKit/MusicKit.h>
 
 /* ------------------------------------------------------------------------ * 
  * FM is a frequency modulation SynthPatch with arbitrary waveforms for     *
@@ -23,30 +21,30 @@
  * below the pitch.)                                                        *
  * ------------------------------------------------------------------------ */
 
-@interface FM:SynthPatch
+@interface FM:MKSynthPatch
 {
     /* Instance variables for the parameters to which the SynthPatch 
        responds. */
 
-    WaveTable *waveform;    /* Carrier waveform */
-    WaveTable *m1Waveform;  /* Modulator waveform */
+    MKWaveTable *waveform;    /* Carrier waveform */
+    MKWaveTable *m1Waveform;  /* Modulator waveform */
 
     double cRatio;    /* Carrier frequency scaler. */
     double m1Ratio;   /* Modulater frequency scaler. */
 
-    Envelope *ampEnv; /* Amplitude envelope. */ 
+    MKEnvelope *ampEnv; /* Amplitude envelope. */ 
     double amp0;      /* Amplitude when ampEnv is at 0 */
     double amp1;      /* Amplitude when ampEnv is at 1 */
     double ampAtt;    /* ampEnv attack time or MK_NODVAL for 'not set'. */
     double ampRel;    /* ampEnv release time or MK_NODVAL for 'not set'. */
 
-    Envelope *freqEnv; /* Frequency envelope. */
+    MKEnvelope *freqEnv; /* Frequency envelope. */
     double freq0;     /* Frequency when freqEnv is at 0. */
     double freq1;     /* Frequency when freqEnv is at 1. */
     double freqAtt;   /* freqEnv attack time or MK_NODVAL for 'not set'. */
     double freqRel;   /* freqEnv release time or MK_NODVAL for 'not set'. */
 
-    Envelope *m1IndEnv;/* FM index envelope */
+    MKEnvelope *m1IndEnv;/* FM index envelope */
     double m1Ind0;    /* FM index when m1IndEnv is at 0 */
     double m1Ind1;    /* FM index when m1IndEnv is at 1 */
     double m1IndAtt;  /* m1IndEnv attack time or MK_NODVAL for 'not set'. */
@@ -58,7 +56,7 @@
 
     double portamento;/* Transition time upon rearticulation, in seconds. */
 
-    WaveTable *vibWaveform; /* Waveform used for vibrato. */
+    MKWaveTable *vibWaveform; /* Waveform used for vibrato. */
     double svibAmp0;  /* Vibrato, on a scale of 0 to 1, when modWheel is 0. */
     double svibAmp1;  /* Vibrato, on a scale of 0 to 1, when modWheel is 127.*/
     double svibFreq0; /* Vibrato freq in Hz. when modWheel is 0. */

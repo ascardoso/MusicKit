@@ -20,7 +20,7 @@
 }
 
 
-+ (void)patchTemplateFor:aNote;
++ patchTemplateFor:aNote;
 - (void)noteOnSelf:aNote;
 - (void)noteUpdateSelf:aNote;
 - (double)noteOffSelf:aNote;
