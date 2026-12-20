@@ -3,6 +3,25 @@ The MusicKit &amp; SndKit is an object-oriented software system for building mus
 
 See the README under MusicKit for full details.
 
+## Playing scores with the original instruments
+
+A native engine plays the MusicKit's synthesis instruments without a DSP chip. It
+needs only the command-line tools and python3:
+
+```sh
+cd MusicKit
+make -f native.mk
+build/native/playscore Music/Scorefiles/Examp1.score
+```
+
+To design patches from unit generators, open MusicKit Patcher in a web browser:
+
+```sh
+open Applications/MusicKitPatcher/index.html
+```
+
+[Native synthesis](MusicKit/Documentation/NativeSynthesis.md) describes both.
+
 ## Building on macOS
 
 Install the current Xcode command-line tools, then run:

@@ -60,6 +60,28 @@ messages came late. Two environment variables are for tests:
 `MUSICKIT_SOUND_OUT` is `muted` to play silence on the device, or `none` to use
 only a clock; `MUSICKIT_SOUND_OUT_COPY` names a file for the raw samples.
 
+## MusicKit Patcher
+
+`Applications/MusicKitPatcher/index.html` is a visual editor for wiring unit
+generators into patches. It is a single web page that needs no server and no
+installation. To open it, double-click it, or:
+
+    open Applications/MusicKitPatcher/index.html
+
+Make the window wide, since the panels at the sides take 550 pixels.
+
+1. Choose a patch from *Examples*, or *New* for an empty one.
+2. Click a block on the left to add it. Drag from an output to an input to connect
+   them; click a wire to delete it.
+3. *Play in Faust IDE* opens the patch at faustide.grame.fr, where it can be heard.
+   This sends the patch's code to that site. The page makes no sound itself.
+4. *Save patch* writes a `.json` file, which *Open...* reads. *Export .dsp* writes
+   the patch as Faust code; *Export with library* includes the unit generators.
+
+The Patcher does not use this engine. Its unit generators were written anew in
+Faust, so they sound similar but not identical, and the MusicKit can't load its
+patches.
+
 ## What is the same, and what is not
 
 The limits are the original ones: memory, and 64 L arguments, bound the number
