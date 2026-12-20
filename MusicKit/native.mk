@@ -2,6 +2,7 @@
 # using only make, clang and python3. Xcode is not needed.
 #
 #   make -f native.mk                   builds build/native/playscore
+#   make -f native.mk examples          builds playpart and mixscorefiles there
 #   make -f native.mk check             tests it; takes about half a minute
 #
 # Everything is linked statically into one program. See Documentation/
@@ -42,7 +43,8 @@ PLAY     = Utilities/ScorefileUtils/playscore.tproj/playscore_main.m
 WRAP     = Utilities/nativewrap/nativewrap.py
 
 vpath %.m $(F)/MusicKit $(F)/SndKit $(F)/MKDSP_Native $(F)/MKUnitGenerators \
-          $(F)/MKSynthPatches $(MIDI) $(AU) $(dir $(PLAY)) $(dir $(WRAP)) $(B)/gen
+          $(F)/MKSynthPatches $(MIDI) $(AU) $(dir $(PLAY)) $(dir $(WRAP)) $(B)/gen \
+          Examples/playpart Examples/mixscorefiles
 vpath %.c $(F)/MusicKit $(F)/SndKit $(F)/MKDSP_Native $(MIDI)
 
 all: $(B)/playscore
@@ -86,7 +88,18 @@ $(B)/livetest: $(OBJ) $(LEAF_OBJ) $(B)/obj/livetest.o
 	@echo linking $@
 	@$(CC) -o $@ $^ $(LIBS)
 
-check: $(B)/playscore $(B)/livetest
+# Two of the programs in Examples.
+$(B)/playpart: $(OBJ) $(LEAF_OBJ) $(B)/obj/playpart.o $(B)/obj/playpart_main.o
+	@echo linking $@
+	@$(CC) -o $@ $^ $(LIBS)
+
+$(B)/mixscorefiles: $(OBJ) $(LEAF_OBJ) $(B)/obj/mixscorefiles_main.o
+	@echo linking $@
+	@$(CC) -o $@ $^ $(LIBS)
+
+examples: $(B)/playpart $(B)/mixscorefiles
+
+check: $(B)/playscore $(B)/livetest examples
 	python3 Utilities/nativewrap/check.py $(B)/playscore $(B)/livetest Music/Scorefiles \
 	    $(B)/check
 
@@ -94,4 +107,4 @@ clean:
 	rm -rf $(B)
 
 -include $(wildcard $(B)/obj/*.d)
-.PHONY: all check clean
+.PHONY: all check clean examples

@@ -647,7 +647,7 @@ id MKSetUGDatumArg(MKUnitGenerator *self, unsigned argNum, DSPDatum val)
             if (ec == DSP_EABORT)
                 [self->orchestra _notifyAbort];
             else {
-                MKErrorCode(MK_ugBadDatumPokeErr, [NSString stringWithUTF8String: (char *) val],
+                MKErrorCode(MK_ugBadDatumPokeErr, (int) val,
 				   argName(self, argNum), NSStringFromClass([self class]));
 		return nil;
 	    }
@@ -665,7 +665,7 @@ id MKSetUGDatumArg(MKUnitGenerator *self, unsigned argNum, DSPDatum val)
         if (ec == DSP_EABORT)
             [self->orchestra _notifyAbort];
         else {
-            MKErrorCode(MK_ugBadDatumPokeErr, [NSString stringWithUTF8String: (char *) val],
+            MKErrorCode(MK_ugBadDatumPokeErr, (int) val,
 			       argName(self,argNum),NSStringFromClass([self class]));
 	    return nil;
 	}
@@ -709,7 +709,7 @@ id MKSetUGDatumArgLong(MKUnitGenerator *self, unsigned argNum, DSPLongDatum *val
             if (ec == DSP_EABORT)
                 [self->orchestra _notifyAbort];
             else {
-                MKErrorCode(MK_ugBadDatumPokeErr, [NSString stringWithUTF8String: (char *) val],
+                MKErrorCode(MK_ugBadDatumPokeErr, (int) val->high24,
 				   argName(self,argNum), NSStringFromClass([self class]));
 		return nil;
 	    }
@@ -728,7 +728,7 @@ id MKSetUGDatumArgLong(MKUnitGenerator *self, unsigned argNum, DSPLongDatum *val
             if (ec == DSP_EABORT)
                 [self->orchestra _notifyAbort];
             else {
-                MKErrorCode(MK_ugBadDatumPokeErr, [NSString stringWithUTF8String: (char *) val],
+                MKErrorCode(MK_ugBadDatumPokeErr, (int) val->high24,
 				   argName(self,argNum), NSStringFromClass([self class]));
 		return nil;
 	    }
@@ -761,7 +761,7 @@ id MKSetUGAddressArg(MKUnitGenerator *self,unsigned argNum,id memoryObj)
 	if (OUTOFBOUNDS(self,argNum))                 /* Arg ok? */
 	  return argOutOfBoundsErr(argNum,self);
 	if (self->_orchIndex != memP->orchIndex) {    /* Right orch? */
-	    MKErrorCode(MK_ugOrchMismatchErr, [NSString stringWithUTF8String: (char *) memP->orchIndex],
+	    MKErrorCode(MK_ugOrchMismatchErr, (int) memP->orchIndex,
 			       argName(self,argNum), NSStringFromClass([self class]), self->_orchIndex);
 	    return nil;
 	}
@@ -796,7 +796,7 @@ id MKSetUGAddressArg(MKUnitGenerator *self,unsigned argNum,id memoryObj)
         if (ec == DSP_EABORT)
             [self->orchestra _notifyAbort];
         else {
-            MKErrorCode(MK_ugBadAddrPokeErr, [NSString stringWithUTF8String: (char *) memP->address],
+            MKErrorCode(MK_ugBadAddrPokeErr, (int) memP->address,
 			       argName(self,argNum), NSStringFromClass([self class]));
 	    return nil;
 	}
@@ -836,7 +836,7 @@ id MKSetUGAddressArgToInt(MKUnitGenerator *self,unsigned argNum,DSPAddress addr)
         if (ec == DSP_EABORT)
             [self->orchestra _notifyAbort];
         else {
-            MKErrorCode(MK_ugBadAddrPokeErr, [NSString stringWithUTF8String: (char *) addr],
+            MKErrorCode(MK_ugBadAddrPokeErr, (int) addr,
 			       argName(self,argNum),NSStringFromClass([self class]));
 	    return nil;
 	}
@@ -882,7 +882,7 @@ static id specialAddressVal(MKUnitGenerator *self, unsigned int argNum, SEL orch
         if (ec == DSP_EABORT)
             [self->orchestra _notifyAbort];
         else {
-            MKErrorCode(MK_ugBadAddrPokeErr, [NSString stringWithUTF8String: (char *) memP->address],
+            MKErrorCode(MK_ugBadAddrPokeErr, (int) memP->address,
 			       argName(self,argNum), NSStringFromClass([self class]));
 	    return nil;
 	}

@@ -81,11 +81,29 @@ of voices, so notes are preempted or left out as they were. `RockingCarol` and
   measures pitch, level, release and FM spectrum against theory, not against a
   NeXT.
 
+## Examples
+
+    make -f native.mk examples
+    build/native/playpart
+    build/native/mixscorefiles -o mix.score -i Music/Scorefiles/Examp1.score -i Music/Scorefiles/Examp2.score -s 5
+    build/native/playscore mix.score
+
+`playpart` plays 800 notes in random timbres for four minutes; ctrl-C stops it.
+The mix needs more voices than fit, so `playscore` says how many it could
+allocate, and the oldest notes of that part end early.
+
 ## Faults in the MusicKit itself
 
 Playing scores again uncovered faults that the stubs had hidden. Those that
 affect any use of the MusicKit, with or without this engine:
 
+* `MKSynthPatch.m`: a patch that could not be completed because the DSP was full
+  was sent `noteEnd` after its contents were gone, which crashed. Any score that
+  asks for too many voices could do this.
+* `MKUnitGenerator.m`: when setting an argument failed, the error message used the
+  number as a string pointer, which crashed instead of reporting it.
+* `playpart`: its instrument class was commented out, so it was silent, and its
+  clock started from an uninitialized variable.
 * `parseScore.m`: a scorefile's `random()` state was freed while the C library
   was still using it, so later calls of `random()` overwrote other memory.
 * `MKConductor.m`: a request cancelled by its own receiver released its

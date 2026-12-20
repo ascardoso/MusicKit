@@ -19,7 +19,7 @@ TOOL_NAME = playpart
 
 $(TOOL_NAME)_OBJC_FILES = playpart_main.m playpart.m
 
-ADDITIONAL_TOOL_LIBS += -lMusicKit
+ADDITIONAL_TOOL_LIBS += -lMKSynthPatches -lMusicKit
 
 -include GNUmakefile.preamble
 

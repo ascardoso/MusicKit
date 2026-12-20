@@ -11,6 +11,8 @@ check.py <playscore> <livetest> <score dir> <output dir>
 4. Plays some scores live, on a silent clock instead of a sound device: the sound
    must be that of the file, without interruption.
 5. Plays notes live at uneven moments: each must sound when it should.
+6. Mixes two scores that together need more voices than fit: the mix must play.
+7. Runs the playpart example: it must make sound.
 
 Uses only the Python standard library. Leaves the sound files in the output dir.
 """
@@ -180,6 +182,32 @@ def check_live_notes(livetest, out):
     report(len(sent) == len(heard) == 12 and error < .01, "live notes",
            "%d of %d heard, at most %.1f ms off" % (len(heard), len(sent), error * 1000))
 
+def check_mix(playscore, scores, out):
+    mix, snd = os.path.join(out, "mix.score"), os.path.join(out, "mix")
+    r = subprocess.run([os.path.join(os.path.dirname(playscore), "mixscorefiles"), "-o", mix,
+                        "-i", os.path.join(scores, "Examp1.score"),
+                        "-i", os.path.join(scores, "Examp2.score"), "-s", "5"], capture_output=True)
+    error = "mixscorefiles returned %d" % r.returncode if r.returncode else render(playscore, mix, snd)
+    if error:
+        return report(False, "mixed scores", error)
+    rate, (left, right) = load(snd + ".snd")
+    first, second = rms(left[:4 * rate]), rms(left[6 * rate:14 * rate])
+    report(min(first, second) > .005, "mixed scores", "levels %.3f and %.3f" % (first, second))
+
+def check_playpart(playscore, out):
+    """Listens to its first seconds; it plays for four minutes."""
+    copy = os.path.join(out, "playpart.raw")
+    run = live([os.path.join(os.path.dirname(playscore), "playpart")], copy)
+    try:
+        run.wait(8)
+    except subprocess.TimeoutExpired:
+        run.kill()
+    run.communicate()
+    data = open(copy, "rb").read()
+    a = array.array("h", data[:len(data) // 4 * 4])
+    level = rms([s / 32768.0 for s in a])
+    report(len(a) > 100000 and level > .005, "playpart", "%d samples, level %.3f" % (len(a) // 2, level))
+
 def check_scores(playscore, scores, out):
     for file in sorted(os.listdir(scores)):
         if not file.endswith("score"):
@@ -207,5 +235,7 @@ if __name__ == "__main__":
     check_scores(playscore, scores, out)
     check_live_scores(playscore, scores, out)
     check_live_notes(livetest, out)
+    check_mix(playscore, scores, out)
+    check_playpart(playscore, out)
     print("%d failed" % failures if failures else "all passed")
     sys.exit(failures != 0)

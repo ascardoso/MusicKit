@@ -811,6 +811,10 @@ id _MKSynthPatchNoteDur(MKSynthPatch *synthP,id aNoteDur,BOOL noTag)
                      NSStringFromClass([self class]), self);
 //    [synthElements makeObjectsPerformSelector:@selector(retain)]; /*sb: this defers the deallocation of the objects from the following statement to a later time. This may be a leak. */
     [synthElements release];
+    synthElements = nil;
+    /* It has no contents left to send noteEnd to. Without this, -dealloc would
+       do so for a patch that failed to allocate because the DSP is full. */
+    isAllocated = NO;
 //    [super release]; /*sb: removed, following advice from NSObject class docs. Ok to do super dealloc though, in dealloc methods */
     return nil;
 }

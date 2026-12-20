@@ -14,7 +14,7 @@
    fast as possible until all Notes have been sent, then returns.  */
 
 #import <MusicKit/MusicKit.h>
-// LMS #import <MKSynthPatches/MKSynthPatches.h>
+#import <MKSynthPatches/MKSynthPatches.h>
 #import <MusicKit/pitches.h>
 
 /* Returns a random number between 0 and 1. */
@@ -53,7 +53,7 @@ static char *ranTimbre(double freq)
 
 int computeNotes(void)
 {
-    double freqBase,curTime;
+    double freqBase,curTime = 0;
     id ampEnvelope, freqEnvelope;
     int i,j;
     MKPartPerformer *aPartPerformer;
@@ -128,7 +128,7 @@ int computeNotes(void)
        assign it 10 SynthPatches of the DBWave1vi class, and connect it
        to the MKPartPerformer. */
     aSynthInstrument = [[MKSynthInstrument alloc] init];
-// LMS    [aSynthInstrument setSynthPatchClass:[DBWave1vi class]];
+    [aSynthInstrument setSynthPatchClass:[DBWave1vi class]];
     [aSynthInstrument setSynthPatchCount: 10];
     /* Connect the MKPartPerformer to the MKSynthInstrument */
     [[aPartPerformer noteSender] connect: [aSynthInstrument noteReceiver]];
