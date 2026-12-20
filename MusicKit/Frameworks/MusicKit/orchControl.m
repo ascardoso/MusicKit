@@ -210,8 +210,8 @@ static int myDSPMKInit(MKOrchestra *self)
     if (!self->mkSys) {                   /* First time */
         int prevSys = 0;
 	NSString *searchDSP = nil; //sb: was: char searchDSP[MAXPATHLEN+1];
-	NSString ** foundFile = NULL; //sb: was: char foundFile[MAXPATHLEN+1];
-	NSString *foundFile2;
+	NSString *foundFile2 = nil;
+	NSString **foundFile = &foundFile2; //sb: was: char foundFile[MAXPATHLEN+1];
 	NSString *searchLOD = nil;
 	NSString *s = (NSString *)[self monitorFileName];
 	
@@ -238,7 +238,6 @@ static int myDSPMKInit(MKOrchestra *self)
 		if (!_MKFindAppWrapperFile(searchLOD, foundFile)) {
 		    /* Now try looking for version on /usr/local/lib/dsp/monitor */
 		    foundFile2 = [NSString stringWithFormat: @"%@%@", @"/usr/local/lib/dsp/monitor/", searchDSP];
-		    foundFile = &foundFile2;
 		}
 //sprintf(foundFile,"%s%s","/usr/local/lib/dsp/monitor/",searchDSP);
 	    }

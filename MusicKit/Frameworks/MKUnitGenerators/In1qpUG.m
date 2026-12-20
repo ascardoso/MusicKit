@@ -27,10 +27,6 @@ Modification history:
 #import "In1qpUG.h"
 
 @implementation In1qpUG:MKUnitGenerator
-{
-    int qpSatellite;
-    BOOL _set;
-}
 
 enum args { chan, scl, dspptr, oadr, skip };
 
@@ -52,7 +48,7 @@ enum args { chan, scl, dspptr, oadr, skip };
     /* First account for devices such as AD64x that have 
      * an extra zero between channels
      */
-    aChan *= [orchestra outputChannelOffset];
+    aChan *= [(MKOrchestra *) orchestra outputChannelOffset];
     return [self setDatumArg:chan to:aChan];
 }
 

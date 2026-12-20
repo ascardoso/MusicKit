@@ -352,7 +352,7 @@ id _MKAllocSynthPatch(MKPatchTemplate *templ, id synthPatchClass, id anOrch, int
 	       match. */
             tempObj = [templ->_deallocatedPatches[orchIndex] objectAtIndex:--ptr]; //sb
             if ([tempObj class] == synthPatchClass) {//*--ptr
-                aPatch = tempObj; /* Must be before remove! */ //*ptr
+                aPatch = [tempObj retain]; /* Must be before remove! */ //*ptr
 		[templ->_deallocatedPatches[orchIndex] removeObjectAtIndex:n];
 	    }	
 	}

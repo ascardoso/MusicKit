@@ -15,13 +15,7 @@
 
 @implementation Simp:MKSynthPatch
   /* Simple wavetable with no envelopes. See comments in Simp.h */
-{ 
-  double amp, freq, bearing, phase, velocitySensitivity;
-  id waveform;
-  int wavelen, volume, velocity;
-  int pitchbend;
-  double pitchbendSensitivity;  
-}
+
 
 #import "_synthPatchInclude.h"
 static int oscUG, outUG, outsig;
@@ -51,8 +45,8 @@ static int oscUG, outUG, outsig;
 
 -controllerValues:controllers
 {
-  if ([controllers isKey:(const void *)MIDI_MAINVOLUME])
-    volume = (int)[controllers valueForKey:(const void *)MIDI_MAINVOLUME];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_MAINVOLUME]])
+    volume = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_MAINVOLUME]] intValue];
   return self;
 }
 
@@ -139,7 +133,7 @@ static int oscUG, outUG, outsig;
   /* Connect the ouput last. */
   [OUT_UG setInput:OUT_SIG];
   /* Now tell everyone to run. */
-  [synthElements makeObjectsPerform:@selector(run)];
+  [synthElements makeObjectsPerformSelector:@selector(run)];
   return self;
 }
 

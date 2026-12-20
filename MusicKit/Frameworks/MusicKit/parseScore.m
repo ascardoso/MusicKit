@@ -609,8 +609,12 @@ static double ran(void)
 #if HAVE_RANDOM
     /* Returns a random number between 0 and 1. */
 #   define   RANDOMMAX (double)((long)MAXINT)
-    setstate(scoreRPtr->_ranState);
-    return ((double) random()) / RANDOMMAX;
+    /* Each scorefile has its own sequence. The state is freed with the
+       scorefile, so random() must never be left using it. */
+    char *oldState = setstate(scoreRPtr->_ranState);
+    double val = ((double) random()) / RANDOMMAX;
+    setstate(oldState);
+    return val;
 #elif HAVE_RAND
     return ((double) rand()) / RAND_MAX;
 #endif
@@ -621,7 +625,7 @@ static double ran(void)
 static void _setRanSeed(unsigned seed)
 {
 #if HAVE_RANDOM
-    initstate(seed, scoreRPtr->_ranState, STATESIZEINBYTES);
+    setstate(initstate(seed, scoreRPtr->_ranState, STATESIZEINBYTES));
 #elif HAVE_RAND
     srand(seed);
 #endif
@@ -633,7 +637,7 @@ static char *initRan(void)
 
     _MK_MALLOC(stateArr, char, STATESIZEINBYTES);
 #if HAVE_RANDOM
-    initstate(1, stateArr, STATESIZEINBYTES);
+    setstate(initstate(1, stateArr, STATESIZEINBYTES));
 #endif
     return stateArr;
 }

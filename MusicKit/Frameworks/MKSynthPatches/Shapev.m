@@ -103,8 +103,8 @@ static int
    * here ignores all but MIDI_MAINVOLUME and MIDI_MODWHEEL. See
     * <objc/HashTable.h>, <MusicKit/midi_spec.h>, and <MusicKit/MKSynthPatch.h>. */
 {
-#   define CONTROLPRESENT(_key) [controllers isKey:(const void *)_key]
-#   define GETVALUE(_key) (int)[controllers valueForKey:(const void *)_key]
+#   define CONTROLPRESENT(_key) [controllers objectForKey: [NSNumber numberWithInt: _key]]
+#   define GETVALUE(_key) [[controllers objectForKey: [NSNumber numberWithInt: _key]] intValue]
     [super controllerValues:controllers];
     if (CONTROLPRESENT(MIDI_MODWHEEL))
       modWheel = GETVALUE(MIDI_MODWHEEL);

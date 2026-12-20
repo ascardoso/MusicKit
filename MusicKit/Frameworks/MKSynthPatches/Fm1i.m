@@ -255,7 +255,7 @@ id _MKSPGetFmSinVibTemplate(_MKSPFMNums *ugs,id oscClass) {
 {
     [self _updateParameters:aNote];                 // Interpret parameters
     [FMUG(outUG) setInput:FMUG(xsig)];                  // Connect output last. 
-    [synthElements makeObjectsPerform:@selector(run)]; // Make them all run
+    [synthElements makeObjectsPerformSelector:@selector(run)]; // Make them all run
     return self;
 }
 
@@ -313,8 +313,8 @@ id _MKSPGetFmSinVibTemplate(_MKSPFMNums *ugs,id oscClass) {
    * here ignores all but MIDI_MAINVOLUME and MIDI_MODWHEEL. See
     * <objc/HashTable.h>, <MusicKit/midi_spec.h>, and <MusicKit/MKSynthPatch.h>. */
 {
-#   define CONTROLPRESENT(_key) [controllers isKey:(const void *)_key]
-#   define GETVALUE(_key) (int)[controllers valueForKey:(const void *)_key]
+#   define CONTROLPRESENT(_key) [controllers objectForKey: [NSNumber numberWithInt: _key]]
+#   define GETVALUE(_key) [[controllers objectForKey: [NSNumber numberWithInt: _key]] intValue]
     if (CONTROLPRESENT(MIDI_MAINVOLUME))
       volume = GETVALUE(MIDI_MAINVOLUME);
     if (CONTROLPRESENT(MIDI_MODWHEEL))

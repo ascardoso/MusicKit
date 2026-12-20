@@ -12,3 +12,4 @@ derived_src
 *.cache
 .build/
 /MusicKit/Makefile
+/MusicKit/build/native/

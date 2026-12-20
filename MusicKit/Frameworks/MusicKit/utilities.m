@@ -817,12 +817,14 @@ int _MKFindAppWrapperFile(NSString *fileName, NSString **returnName)
          */
 {
 	NSBundle *bundle = [NSBundle mainBundle];
-        NSString *retName;
+	NSString *path;
 	if (!bundle)
    	   return 0;
-        retName = [bundle pathForResource:fileName ofType:@""];
-        returnName = &retName;
-	return (retName != nil);
+	path = [bundle pathForResource:fileName ofType:@""];
+	if (path == nil)
+	   return 0;
+	*returnName = path;
+	return 1;
 }
 
 void MKLoadAllBundlesOneOff(void)

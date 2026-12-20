@@ -70,6 +70,12 @@ static id newParName(const NSString * name,int param)
   return self;
 }
 
+- (id) copyWithZone: (NSZone *) zone
+/* There is one object for each name, and it never changes. */
+{
+  return [self retain];
+}
+
 unsigned _MKGetParNamePar(_ParName *self)
 /* Return parameter */
 {
@@ -150,11 +156,10 @@ int _MKGetPar(NSString *aName, _ParName **aPar)
 	
 	aName = _MKSymbolize(aName, &wasChanged); /* Make valid sf symbol */
 	*aPar = newParName(aName, ++highestPar);
-	if (wasChanged) /* _MKSymbolize copied the string */
-	    if (highestPar >= parArrSize) {
-		_MK_REALLOC(parIds, _ParName *, (highestPar + EXPANDAMT));
-		parArrSize = highestPar + EXPANDAMT;
-	    }
+	if (highestPar >= parArrSize) {
+	    _MK_REALLOC(parIds, _ParName *, (highestPar + EXPANDAMT));
+	    parArrSize = highestPar + EXPANDAMT;
+	}
 	parIds[highestPar] = *aPar;
 	if (MKIsTraced(MK_TRACEPARS))
 	    NSLog(@"Adding new parameter %@\n", (*aPar)->s);
@@ -185,7 +190,7 @@ BOOL
 _MKParInit(void)
 /* Sent once from Note. Returns YES. Initializes the world */
 {
-  _MK_CALLOC(parIds, id, _MK_maxPrivPar);
+  _MK_CALLOC(parIds, _ParName *, parArrSize);
   initParNames(MK_noPar, MK_privatePars);
   initParNames(MK_privatePars + 1, _MK_maxPrivPar);
   initSyns();

@@ -122,7 +122,8 @@ typedef enum _args { aina, atab, inc, ainf, aout, mtab, phs} args;
   /* Returns a default table length determined by the type of subclass and type
      of argument. */
 {
-    [self subclassResponsibility:_cmd];
+    [NSException raise: NSInvalidArgumentException
+		format: @"%@ is a subclass responsibility", NSStringFromSelector(_cmd)];
     return 0;
 }
 
@@ -304,7 +305,7 @@ typedef enum _args { aina, atab, inc, ainf, aout, mtab, phs} args;
     /* Currently, Samples objects cannot do resampling on the fly. */
     if ([anObj isKindOfClass: [MKWaveTable class]]) {
 	if ([anObj isKindOfClass: [MKSamples class]])
-	  aLength = [[anObj sound] sampleCount];
+	  aLength = [[anObj sound] lengthInSampleFrames];
 	/* First see if memory with this table in it already exists. */
 	synthData = [orchestra sharedSynthDataFor:anObj segment:tableSegment 
 		   length:aLength type:MK_oscTable];

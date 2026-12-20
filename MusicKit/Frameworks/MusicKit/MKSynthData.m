@@ -452,8 +452,9 @@ extern int DSPReadValue(DSPMemorySpace space,
 {
     static int instanceCount[MK_numOrchMemSegments-MK_xData] = {0}; 
     /* Just counts up forever (for debugging) */
-    MKSynthData *newObj = [[self superclass] new];
-//    MKSynthData *newObj = [[[self superclass] allocWithZone:NSDefaultMallocZone()] init];
+    /* Must send to super here because self version is overridden. Note that
+       [self superclass] would instead make an instance of the superclass. */
+    MKSynthData *newObj = [[super allocWithZone: NSDefaultMallocZone()] init];
     newObj->_instanceNumber = instanceCount[whichSegment-MK_xData]++;
     newObj->orchestra = anOrch;
     newObj->_reso.pLoop = newObj->_reso.pSubr = 

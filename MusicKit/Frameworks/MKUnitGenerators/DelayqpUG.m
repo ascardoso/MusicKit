@@ -19,10 +19,7 @@ Modification history:
 	<a> = space of output
 	<b> = space of input
 */	
-{
-    int memAddr; 
-    int len;   
-}
+
 
 enum args { ainp, aout, pdel, adel, edel};
 

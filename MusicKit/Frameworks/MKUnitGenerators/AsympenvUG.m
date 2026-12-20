@@ -36,7 +36,6 @@
 */
 
 #import <MusicKit/MusicKit.h>
-#import <objc/List.h> /*sb: for List */
 #import "_exportedPrivateMusickit.h"
 #import "AsympenvUG.h"
 
@@ -46,7 +45,11 @@
 
 #define EQU(_x,_y) ((_x>_y)?(_x-_y<.0001):(_y-_x<.0001))
 
-@interface _EnvKey:List {
+/* Key for a scaled envelope in the table of those already on a DSP. It holds
+   three placeholder objects, which identify the target, duration and rate
+   arrays as shared objects. */
+@interface _EnvKey:NSObject {
+    NSObject *place[3];
     double yScale;
     double yOffset;
     double timeScale;
@@ -59,7 +62,9 @@
 -(void)_getVals:(double *)ys :(double *)yOff :(double *)tScale 
   :(double *)releaseTScale :(void **)fnc :(id *)e;
 -(id)_envelope;
--(unsigned)hash;
+-(void)_newPlaces;
+-(id)objectAt:(unsigned)i;
+-(NSUInteger)hash;
 -(BOOL)isEqual:obj;
 @end
 
@@ -91,7 +96,17 @@
     env = e;
 }
   
--(unsigned)hash {
+-(void)_newPlaces {
+    int i;
+    for (i = 0; i < 3; i++)
+      place[i] = [[NSObject alloc] init];
+}
+
+-(id)objectAt:(unsigned)i {
+    return place[i];
+}
+
+-(NSUInteger)hash {
     return [env hash];
 }
 
@@ -234,31 +249,31 @@ static double smoothingToRate(AsympenvUG *self,double smoothingVal)
     return releaseTime;
 }
 
-static id keyHashTable = nil;
+static NSMutableArray *keyTable = nil;
 static id lookupObj = nil; /* Reusable lookup obj */
 
 static id findKeyObjFor(double yScale,double yOffset,double timeScale,
 			double releaseTimeScale,void *func,id env)
 {
     id valObj;
-    if (!keyHashTable)
-      keyHashTable = [[HashTable alloc] init];
+    NSUInteger i;
+    if (!keyTable)
+      keyTable = [[NSMutableArray alloc] init];
     if (!lookupObj)
       lookupObj = [[_EnvKey alloc] init];
     [lookupObj _setVals:yScale :yOffset :timeScale :releaseTimeScale :func :env];
-    valObj = [keyHashTable valueForKey:lookupObj];
-    if (valObj) 
-      return valObj;
+    i = [keyTable indexOfObject:lookupObj];
+    if (i != NSNotFound)
+      return [keyTable objectAtIndex:i];
     valObj = lookupObj;
     lookupObj = nil;
-    [keyHashTable insertKey:valObj value:valObj];
-    [valObj addObject:[Object alloc]]; /* Just dummy unique objects */
-    [valObj addObject:[Object alloc]];
-    [valObj addObject:[Object alloc]];
+    [keyTable addObject:valObj];
+    [valObj release];      /* keyTable has it */
+    [valObj _newPlaces];
     return valObj;
 }
 
-static id lostObjectList = nil;
+static NSMutableArray *lostObjectList = nil;
 /* 
  * We can't free the alloc objects because they are keys in
  * the shared object table
@@ -270,30 +285,24 @@ static id lostObjectList = nil;
    * But we can't free them until the Orchestra is closed.
    */
 {
-//    unsigned int count = 0; 
-    const   void  *key; 
-    void  *value; 
-    NXHashState  state = [keyHashTable initState]; 
-    id valObj;
+    NSUInteger i;
+    int j;
     if (!lostObjectList)
-      lostObjectList = [[List alloc] init];
-    while ([keyHashTable nextState: &state key: &key value: &value]) {
-	valObj = (id)key;
+      lostObjectList = [[NSMutableArray alloc] init];
+    for (i = 0; i < [keyTable count]; i++) {
+	id valObj = [keyTable objectAtIndex:i];
 	if ([valObj _envelope] == env) {
-	    [lostObjectList addObject:[valObj objectAt:0]];
-	    [lostObjectList addObject:[valObj objectAt:1]];
-	    [lostObjectList addObject:[valObj objectAt:2]];
-	    [valObj empty];
-	    [valObj addObject:[Object alloc]]; 
-	    [valObj addObject:[Object alloc]];
-	    [valObj addObject:[Object alloc]];
+	    for (j = 0; j < 3; j++) {
+		[lostObjectList addObject:[valObj objectAt:j]];
+		[[valObj objectAt:j] release]; /* lostObjectList has it */
+	    }
+	    [valObj _newPlaces];
 	}
     }
 }
 
 +(void)freeKeyObjects {
-    [lostObjectList freeObjects];
-    [lostObjectList empty];
+    [lostObjectList removeAllObjects];
 }
 
 -setEnvelope:anEnvelope yScale:(double)yScaleVal yOffset:(double)yOffsetVal

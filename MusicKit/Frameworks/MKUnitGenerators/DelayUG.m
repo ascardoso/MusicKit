@@ -23,10 +23,7 @@ Modification history:
 	<b> = space of input
 	<c> = space of delay line
 */	
-{
-    id memObj;      /* Delay memory */
-    int len;   /* Length (LEQ length of memObj). */
-}
+
 
 enum args { ainp, aout, pdel, adel, edel};
 
@@ -84,7 +81,7 @@ enum args { ainp, aout, pdel, adel, edel};
     int memObjAddr;
     if (!aDspMemoryObj) {
 	MKOrchMemSegment seg;
-	DSPMemorySpace spc = [(id)self->isa argSpace:adel];
+	DSPMemorySpace spc = [[self class] argSpace:adel];
 	if (spc == DSP_MS_X)
 	  seg = MK_xPatch;
 	else seg = MK_yPatch;
@@ -118,7 +115,7 @@ enum args { ainp, aout, pdel, adel, edel};
     if (!memObj || ([memObj length] < newLength))
       return nil;
     len = newLength; 
-    MKSetUGAddressArgToInt(self,edel,newLength + [memObj address]);
+    MKSetUGAddressArgToInt(self,edel,newLength + [(MKSynthData *) memObj address]);
     return self;
 }
 
@@ -129,7 +126,7 @@ enum args { ainp, aout, pdel, adel, edel};
 {
     if (!memObj)
       return nil;
-    MKSetUGAddressArgToInt(self,pdel,[memObj address]);
+    MKSetUGAddressArgToInt(self,pdel,[(MKSynthData *) memObj address]);
     return self;
 }
 
@@ -141,7 +138,7 @@ enum args { ainp, aout, pdel, adel, edel};
 {
     if (!memObj || (len <= offset))
       return nil;
-    MKSetUGAddressArgToInt(self,pdel,offset + [memObj address]);
+    MKSetUGAddressArgToInt(self,pdel,offset + [(MKSynthData *) memObj address]);
     return self;
 }
 

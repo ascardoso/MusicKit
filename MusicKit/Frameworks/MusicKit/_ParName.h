@@ -55,7 +55,7 @@
 
 #import "_MKParameter.h"
 
-@interface _ParName : NSObject
+@interface _ParName : NSObject <NSCopying>
 {
     // printfunc is a function for writing the value of the par.
     // See _ParName.m for details.
