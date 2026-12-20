@@ -2,7 +2,7 @@
 # using only make, clang and python3. Xcode is not needed.
 #
 #   make -f native.mk                   builds build/native/playscore
-#   make -f native.mk check             renders a few scorefiles and tests them
+#   make -f native.mk check             tests it; takes about half a minute
 #
 # Everything is linked statically into one program. See Documentation/
 # NativeSynthesis.md.
@@ -42,7 +42,7 @@ PLAY     = Utilities/ScorefileUtils/playscore.tproj/playscore_main.m
 WRAP     = Utilities/nativewrap/nativewrap.py
 
 vpath %.m $(F)/MusicKit $(F)/SndKit $(F)/MKDSP_Native $(F)/MKUnitGenerators \
-          $(F)/MKSynthPatches $(MIDI) $(AU) $(dir $(PLAY)) $(B)/gen
+          $(F)/MKSynthPatches $(MIDI) $(AU) $(dir $(PLAY)) $(dir $(WRAP)) $(B)/gen
 vpath %.c $(F)/MusicKit $(F)/SndKit $(F)/MKDSP_Native $(MIDI)
 
 all: $(B)/playscore
@@ -79,10 +79,15 @@ $(B)/obj/%.o: %.c $(B)/gen/leaves.mk | $(B)/include
 	$(CC) $(CFLAGS) $(INC) -MMD -c "$<" -o $@
 
 $(B)/playscore: $(OBJ) $(LEAF_OBJ) $(B)/obj/playscore_main.o
-	$(CC) -o $@ $^ $(LIBS)
+	@echo linking $@
+	@$(CC) -o $@ $^ $(LIBS)
 
-check: $(B)/playscore
-	python3 Utilities/nativewrap/check.py $(B)/playscore Music/Scorefiles \
+$(B)/livetest: $(OBJ) $(LEAF_OBJ) $(B)/obj/livetest.o
+	@echo linking $@
+	@$(CC) -o $@ $^ $(LIBS)
+
+check: $(B)/playscore $(B)/livetest
+	python3 Utilities/nativewrap/check.py $(B)/playscore $(B)/livetest Music/Scorefiles \
 	    $(B)/check
 
 clean:
