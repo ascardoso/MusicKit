@@ -18,22 +18,32 @@
     kernels were written from the unit generator sources in
     Motorola56K/dsp/ugsrc, by Julius Smith, David Jaffe and others.
 
-    Timing: rendering is driven by the messages. Messages arrive in time order,
-    so on receiving one stamped T, every tick that starts before T can be
-    computed first and the message then applied. This makes rendering to a
-    soundfile deterministic and as fast as the machine allows. There is no
-    sound-out to hardware and no sound input yet: sound-in reads as silence.
+    Timing, when writing a soundfile: rendering is driven by the messages. They
+    arrive in time order, so on receiving one stamped T, every tick that starts
+    before T can be computed first and the message then applied. This makes
+    rendering deterministic and as fast as the machine allows.
+
+    Timing, when playing live: time is kept by the sound device. Messages wait in
+    a queue, as they did in the DSP's "timed message queue", and a thread computes
+    ticks just ahead of what the device needs, applying each message at the same
+    tick as it would be in a soundfile. A message that arrives too late is
+    applied at once.
+
+    There is no sound input yet: sound-in reads as silence.
 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
+#include <time.h>
+#include <pthread.h>
 #include "MKDSPDefines.h"
 #include "dsp_types.h"
 #include "dsp_structs.h"
 #include "dsp.h"
 #include "dsp_native_ops.h"
+#include "dsp_soundout.h"
 
 #define NTICK     16
 #define NCHANS    2
@@ -57,6 +67,23 @@
 typedef int32_t word;           /* a 24 bit word, sign extended */
 typedef int64_t accum;          /* 48 bit fraction plus guard bits */
 
+typedef enum {
+    SEND_WORD, SEND_LONG, SEND_WORDS, SEND_SHORTS, FILL, COPY, START_WRITING,
+    PAUSE, NOTHING
+} MessageKind;
+
+typedef struct Message {
+    MessageKind kind;
+    DSPMemorySpace space;
+    int addr, skip, count;
+    int value, low;             /* for COPY, value is the source address */
+    const void *data;           /* for SEND_WORDS and SEND_SHORTS */
+    int64_t stamp;
+    struct Message *next;
+} Message;
+
+typedef struct { Message *first, *last; } Queue;
+
 typedef struct {
     /* A vector that starts at the last address must not run off the end. */
     word x[MEMSIZE + NTICK], y[MEMSIZE + NTICK], p[MEMSIZE + NTICK];
@@ -72,10 +99,39 @@ typedef struct {
     FILE *file;
     unsigned int bytesWritten;
     void (*userFunc)(short *data, unsigned int dataCount, int dspNum);
+    int index;
+    /* live sound. The lock guards everything above, too, while it is on. */
+    pthread_mutex_t lock;
+    pthread_cond_t progress;    /* time has advanced */
+    int soundOutEnabled, smallBuffers;
+    FILE *copy;                 /* of what is played, for tests */
+    SoundOut *soundOut;         /* not NULL while sound is live */
+    pthread_t thread;
+    int quit;
+    Queue queue;                /* messages for later */
+    Queue atomic;               /* messages of an unfinished atomic section */
+    int inAtomic;
+    int64_t lateMessages, gaps;
 } NativeDSP;
+
+#define LATENCY        .15      /* seconds of sound to keep ready */
+#define SMALL_LATENCY  .03      /* the same, if a fast response is wanted */
+#define MAX_AHEAD      10.0     /* seconds that messages may be ahead of time */
+#define STALLED        5        /* seconds without progress that mean trouble */
 
 static NativeDSP *dsps[MAXDSPS];
 static int current = 0;
+
+static void initLock(NativeDSP *d)
+{
+    /* Recursive, because a write data function may call the MusicKit. */
+    pthread_mutexattr_t attr;
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&d->lock, &attr);
+    pthread_mutexattr_destroy(&attr);
+    pthread_cond_init(&d->progress, NULL);
+}
 
 static NativeDSP *cur(void)
 {
@@ -86,6 +142,8 @@ static NativeDSP *cur(void)
             abort();
         }
         dsps[current]->samplingRate = 22050.0;
+        dsps[current]->index = current;
+        initLock(dsps[current]);
     }
     return dsps[current];
 }
@@ -560,7 +618,11 @@ static int writeOutput(NativeDSP *d)
         bytes[2 * n + 1] = (unsigned char) v;
         samples[n++] = (short) v;
     }
-    if (d->file) {
+    if (d->soundOut)
+        soundOutWrite(d->soundOut, samples, NTICK);
+    if (d->copy)
+        fwrite(samples, sizeof(short), n, d->copy);
+    if (d->file && d->writing) {
         if (fwrite(bytes, 1, sizeof(bytes), d->file) != sizeof(bytes)) {
             perror("MKDSP: writing output soundfile");
             fclose(d->file);
@@ -569,8 +631,8 @@ static int writeOutput(NativeDSP *d)
         }
         d->bytesWritten += sizeof(bytes);
     }
-    if (d->userFunc)
-        d->userFunc(samples, n, current);
+    if (d->userFunc && d->writing)
+        d->userFunc(samples, n, d->index);
     return 0;
 }
 
@@ -611,7 +673,7 @@ static void computeTick(NativeDSP *d)
             break;
         }
     }
-    if (d->writing)
+    if (d->writing || d->soundOut)
         writeOutput(d);
     d->time += NTICK;
 }
@@ -622,17 +684,190 @@ static int64_t stampToTime(const DSPFix48 *stamp)
         | (stamp->low24 & 0xffffff);
 }
 
-/* Compute everything that comes before the stamp. Stamps that are missing
-   (untimed), zero, or already past mean "now". */
-static NativeDSP *advanceTo(const DSPFix48 *stamp)
+/* ------------------------------------------------------------ messages --- */
+
+static word *memoryFor(NativeDSP *d, DSPMemorySpace space)
+{
+    switch (space) {
+    case DSP_MS_X: return d->x;
+    case DSP_MS_Y: return d->y;
+    case DSP_MS_P: return d->p;
+    default:       return NULL;
+    }
+}
+
+static void apply(NativeDSP *d, const Message *m)
+{
+    word *mem = memoryFor(d, m->space);
+    int i, a = m->addr;
+    switch (m->kind) {
+    case SEND_WORD:
+        if (m->space == DSP_MS_L)
+            d->x[a & MEMMASK] = sx(m->value), d->y[a & MEMMASK] = 0;
+        else
+            mem[a & MEMMASK] = sx(m->value);
+        break;
+    case SEND_LONG:
+        d->x[a & MEMMASK] = sx(m->value);
+        d->y[a & MEMMASK] = sx(m->low);
+        break;
+    case SEND_WORDS:
+        for (i = 0; i < m->count; i++, a += m->skip)
+            mem[a & MEMMASK] = sx(((const DSPFix24 *) m->data)[i]);
+        break;
+    case SEND_SHORTS:                         /* right justified */
+        for (i = 0; i < m->count; i++, a += m->skip)
+            mem[a & MEMMASK] = ((const short *) m->data)[i];
+        break;
+    case FILL:
+        for (i = 0; i < m->count; i++, a += m->skip) {
+            if (m->space == DSP_MS_L)
+                d->x[a & MEMMASK] = d->y[a & MEMMASK] = sx(m->value);
+            else
+                mem[a & MEMMASK] = sx(m->value);
+        }
+        break;
+    case COPY:
+        memmove(mem + a, mem + m->value, m->count * sizeof(word));
+        break;
+    case START_WRITING:
+        d->writing = 1;
+        break;
+    case PAUSE:
+        d->running = 0;
+        break;
+    case NOTHING:
+        break;
+    }
+}
+
+static void append(Queue *q, Message *m)
+{
+    m->next = NULL;
+    if (q->last)
+        q->last->next = m;
+    else
+        q->first = m;
+    q->last = m;
+}
+
+static Message *removeFirst(Queue *q)
+{
+    Message *m = q->first;
+    if (m && !(q->first = m->next))
+        q->last = NULL;
+    return m;
+}
+
+static void empty(Queue *q)
+{
+    Message *m;
+    while ((m = removeFirst(q)))
+        free(m);
+}
+
+/* Takes over m, which must have been allocated. Stamps of zero mean "now". */
+static void enqueue(NativeDSP *d, Message *m)
+{
+    if (m->stamp && m->stamp < d->time)
+        d->lateMessages++;
+    /* Messages stay in order, even if their stamps are not. */
+    if (m->stamp && (m->stamp > d->time || d->queue.first))
+        append(&d->queue, m);
+    else {
+        apply(d, m);
+        free(m);
+    }
+}
+
+/* Waits, with the lock held, until time has progressed to t.
+   Returns 0 if time is not advancing. heard means the time of what the device
+   is playing, rather than of what is being computed. */
+static int waitForTime(NativeDSP *d, int64_t t, int heard)
+{
+    int64_t before = -1;
+    while (d->soundOut && d->running) {
+        struct timespec until;
+        int64_t now = d->time - (heard ? soundOutPending(d->soundOut) : 0);
+        if (now >= t)
+            return 1;
+        clock_gettime(CLOCK_REALTIME, &until);
+        until.tv_sec += STALLED;
+        before = now;
+        while (d->soundOut && d->running && now < t && now == before) {
+            if (pthread_cond_timedwait(&d->progress, &d->lock, &until)) {
+                fprintf(stderr, "MKDSP: sound output has stopped\n");
+                return 0;
+            }
+            if (d->soundOut)
+                now = d->time - (heard ? soundOutPending(d->soundOut) : 0);
+        }
+    }
+    return 0;
+}
+
+/* Carries out a message at the right time. A missing stamp (untimed) means at
+   once, even before earlier messages that are still waiting. */
+static void submit(const DSPFix48 *stamp, Message m)
 {
     NativeDSP *d = cur();
-    if (stamp && d->running) {
-        int64_t t = stampToTime(stamp);
-        while (d->time < t)
+    pthread_mutex_lock(&d->lock);
+    m.stamp = stamp ? stampToTime(stamp) : 0;
+    if (!d->soundOut) {
+        /* Compute everything that comes before the message. */
+        while (stamp && d->running && d->time < m.stamp)
             computeTick(d);
+        apply(d, &m);
     }
-    return d;
+    else if (!stamp)
+        apply(d, &m);
+    else {
+        size_t size = m.kind == SEND_WORDS ? m.count * sizeof(DSPFix24)
+            : m.kind == SEND_SHORTS ? m.count * sizeof(short) : 0;
+        Message *copy = malloc(sizeof(Message) + size);
+        if (!copy) {
+            fprintf(stderr, "MKDSP: out of memory\n");
+            abort();
+        }
+        *copy = m;
+        if (size) {
+            memcpy(copy + 1, m.data, size);
+            copy->data = copy + 1;
+        }
+        if (d->inAtomic)
+            append(&d->atomic, copy);
+        else {
+            waitForTime(d, m.stamp - (int64_t) (MAX_AHEAD * d->samplingRate), 0);
+            enqueue(d, copy);
+        }
+    }
+    pthread_mutex_unlock(&d->lock);
+}
+
+/* The DSP must not compute with only some of the messages of an atomic section
+   applied. When writing a file it can't, since nothing is computed until the
+   next message. */
+int DSPMKEnableAtomicTimed(DSPFix48 *aTimeStampP)
+{
+    (void) aTimeStampP;
+    cur()->inAtomic = 1;
+    return 0;
+}
+
+int DSPMKDisableAtomicTimed(DSPFix48 *aTimeStampP)
+{
+    NativeDSP *d = cur();
+    Message *m;
+    (void) aTimeStampP;
+    pthread_mutex_lock(&d->lock);
+    d->inAtomic = 0;
+    if (d->atomic.last)
+        waitForTime(d, d->atomic.last->stamp
+                    - (int64_t) (MAX_AHEAD * d->samplingRate), 0);
+    while ((m = removeFirst(&d->atomic)))
+        enqueue(d, m);
+    pthread_mutex_unlock(&d->lock);
+    return 0;
 }
 
 /* ---------------------------------------------------------- conversion --- */
@@ -670,30 +905,16 @@ DSPFix48 *DSPDoubleToFix48UseArg(double dval, DSPFix48 *aFix48P)
     return aFix48P;
 }
 
-/* ------------------------------------------------------------ transfers --- */
-
-static word *memoryFor(NativeDSP *d, DSPMemorySpace space)
-{
-    switch (space) {
-    case DSP_MS_X: return d->x;
-    case DSP_MS_Y: return d->y;
-    case DSP_MS_P: return d->p;
-    default:       return NULL;
-    }
-}
+/* ----------------------------------------------------------- transfers --- */
 
 int DSPMKSendValueTimed(DSPFix48 *aTimeStampP, int value, DSPMemorySpace space,
                         int addr)
 {
-    NativeDSP *d = advanceTo(aTimeStampP);
-    if (space == DSP_MS_L)
-        d->x[addr & MEMMASK] = sx(value), d->y[addr & MEMMASK] = 0;
-    else {
-        word *m = memoryFor(d, space);
-        if (!m)
-            return DSP_EILLADDR;
-        m[addr & MEMMASK] = sx(value);
-    }
+    Message m = { SEND_WORD, space, addr };
+    if (space != DSP_MS_L && !memoryFor(cur(), space))
+        return DSP_EILLADDR;
+    m.value = value;
+    submit(aTimeStampP, m);
     return 0;
 }
 
@@ -709,18 +930,35 @@ int DSPWriteValue(int value, DSPMemorySpace space, int addr)
 
 int DSPReadValue(DSPMemorySpace space, DSPAddress address, DSPFix24 *value)
 {
-    word *m = memoryFor(cur(), space);
+    NativeDSP *d = cur();
+    word *m = memoryFor(d, space);
     if (!m)
         return DSP_EILLADDR;
+    pthread_mutex_lock(&d->lock);
     *value = m[address & MEMMASK] & 0xffffff;
+    pthread_mutex_unlock(&d->lock);
     return 0;
 }
 
 int DSPMKSendLongTimed(DSPFix48 *aTimeStampP, DSPFix48 *aFix48Val, int addr)
 {
-    NativeDSP *d = advanceTo(aTimeStampP);
-    d->x[addr & MEMMASK] = sx(aFix48Val->high24);
-    d->y[addr & MEMMASK] = sx(aFix48Val->low24);
+    Message m = { SEND_LONG, DSP_MS_L, addr };
+    m.value = aFix48Val->high24;
+    m.low = aFix48Val->low24;
+    submit(aTimeStampP, m);
+    return 0;
+}
+
+static int sendArray(DSPFix48 *stamp, MessageKind kind, const void *data,
+                     DSPMemorySpace space, DSPAddress address, int skip, int count)
+{
+    Message m = { kind, space, address, skip, count };
+    if (!memoryFor(cur(), space))
+        return DSP_EILLADDR;
+    if (count < 0)
+        m.count = 0;
+    m.data = data;
+    submit(stamp, m);
     return 0;
 }
 
@@ -728,14 +966,8 @@ int DSPMKSendArraySkipTimed(DSPFix48 *aTimeStampP, DSPFix24 *data,
                             DSPMemorySpace space, DSPAddress address,
                             int skipFactor, int count)
 {
-    int i;
-    NativeDSP *d = advanceTo(aTimeStampP);
-    word *m = memoryFor(d, space);
-    if (!m)
-        return DSP_EILLADDR;
-    for (i = 0; i < count; i++, address += skipFactor)
-        m[address & MEMMASK] = sx(data[i]);
-    return 0;
+    return sendArray(aTimeStampP, SEND_WORDS, data, space, address, skipFactor,
+                     count);
 }
 
 int DSPWriteIntArray(int *intArray, DSPMemorySpace memorySpace,
@@ -749,33 +981,19 @@ int DSPMKSendShortArraySkipTimed(DSPFix48 *aTimeStampP, short int *data,
                                  DSPMemorySpace space, DSPAddress address,
                                  int skipFactor, int count)
 {
-    int i;
-    NativeDSP *d = advanceTo(aTimeStampP);
-    word *m = memoryFor(d, space);
-    if (!m)
-        return DSP_EILLADDR;
-    for (i = 0; i < count; i++, address += skipFactor)
-        m[address & MEMMASK] = data[i];       /* right justified */
-    return 0;
+    return sendArray(aTimeStampP, SEND_SHORTS, data, space, address, skipFactor,
+                     count);
 }
 
 int DSPMKMemoryFillSkipTimed(DSPFix48 *aTimeStampP, DSPFix24 fillConstant,
                              DSPMemorySpace space, DSPAddress address,
                              int skip, int count)
 {
-    int i;
-    NativeDSP *d = advanceTo(aTimeStampP);
-    for (i = 0; i < count; i++, address += skip) {
-        if (space == DSP_MS_L)
-            d->x[address & MEMMASK] = d->y[address & MEMMASK]
-                = sx(fillConstant);
-        else {
-            word *m = memoryFor(d, space);
-            if (!m)
-                return DSP_EILLADDR;
-            m[address & MEMMASK] = sx(fillConstant);
-        }
-    }
+    Message m = { FILL, space, address, skip, count };
+    if (space != DSP_MS_L && !memoryFor(cur(), space))
+        return DSP_EILLADDR;
+    m.value = fillConstant;
+    submit(aTimeStampP, m);
     return 0;
 }
 
@@ -783,12 +1001,14 @@ int DSPMKBLTTimed(DSPFix48 *timeStamp, DSPMemorySpace memorySpace,
                   DSPAddress sourceAddr, DSPAddress destinationAddr,
                   DSPFix24 wordCount)
 {
-    word *m = memoryFor(advanceTo(timeStamp), memorySpace);
-    if (!m || sourceAddr < 0 || destinationAddr < 0 || wordCount < 0
+    Message m = { COPY, memorySpace, destinationAddr, 1, wordCount };
+    if (!memoryFor(cur(), memorySpace)
+        || sourceAddr < 0 || destinationAddr < 0 || wordCount < 0
         || sourceAddr + wordCount > MEMSIZE
         || destinationAddr + wordCount > MEMSIZE)
         return DSP_EILLADDR;
-    memmove(m + destinationAddr, m + sourceAddr, wordCount * sizeof(word));
+    m.value = sourceAddr;
+    submit(timeStamp, m);
     return 0;
 }
 
@@ -796,10 +1016,18 @@ int _DSPMKSendUnitGeneratorWithLooperTimed(DSPFix48 *aTimeStampP,
                                            DSPMemorySpace space,
                                            DSPAddress address, DSPFix24 *data,
                                            int count, int looperWord)
+/* The looper word is what keeps the loop from running past its end, so the
+   two must arrive together. */
 {
-    int ec = DSPMKSendArraySkipTimed(aTimeStampP, data, space, address, 1, count);
-    return ec ? ec
-        : DSPMKSendValueTimed(aTimeStampP, looperWord, space, address + count);
+    DSPFix24 *both;
+    int ec;
+    if (count < 0 || !(both = malloc((count + 1) * sizeof(DSPFix24))))
+        return DSP_EMISC;
+    memcpy(both, data, count * sizeof(DSPFix24));
+    both[count] = looperWord;
+    ec = DSPMKSendArraySkipTimed(aTimeStampP, both, space, address, 1, count + 1);
+    free(both);
+    return ec;
 }
 
 /* Native programs contain no addresses, so there is nothing to relocate. */
@@ -922,6 +1150,106 @@ static void loadROMs(NativeDSP *d)
     }
 }
 
+/* ---------------------------------------------------------- live sound --- */
+
+static void *play(void *ref)
+{
+    NativeDSP *d = ref;
+    int n = 0;
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+    pthread_mutex_lock(&d->lock);
+    while (!d->quit) {
+        while (d->queue.first && d->queue.first->stamp <= d->time) {
+            Message *m = removeFirst(&d->queue);
+            apply(d, m);
+            free(m);
+        }
+        soundOutSetFlowing(d->soundOut, d->running);
+        if (d->running && soundOutRoom(d->soundOut) >= NTICK) {
+            computeTick(d);
+            if (++n % 16)
+                continue;
+            pthread_cond_broadcast(&d->progress);
+            pthread_mutex_unlock(&d->lock);   /* let others in */
+        }
+        else {
+            pthread_cond_broadcast(&d->progress);
+            pthread_mutex_unlock(&d->lock);
+            soundOutWait(d->soundOut);
+        }
+        pthread_mutex_lock(&d->lock);
+    }
+    pthread_mutex_unlock(&d->lock);
+    return NULL;
+}
+
+int DSPMKEnableSoundOut(void)
+{
+    cur()->soundOutEnabled = 1;
+    return 0;
+}
+
+int DSPMKEnableSmallBuffers(void)
+{
+    cur()->smallBuffers = 1;
+    return 0;
+}
+
+int DSPMKStartSoundOut(void)
+{
+    NativeDSP *d = cur();
+    if (!d->soundOutEnabled)
+        return DSP_EMISC;
+    if (d->soundOut)
+        return 0;
+    d->soundOut = soundOutOpen(d->samplingRate,
+                               d->smallBuffers ? SMALL_LATENCY : LATENCY);
+    if (!d->soundOut)
+        return DSP_EMISC;
+    d->quit = 0;
+    if (getenv("MUSICKIT_SOUND_OUT_COPY"))
+        d->copy = fopen(getenv("MUSICKIT_SOUND_OUT_COPY"), "wb");
+    d->lateMessages = d->gaps = 0;
+    if (pthread_create(&d->thread, NULL, play, d) != 0) {
+        soundOutClose(d->soundOut);
+        d->soundOut = NULL;
+        return DSP_EUNIX;
+    }
+    return 0;
+}
+
+static void stopSoundOut(NativeDSP *d)
+{
+    if (!d->soundOut)
+        return;
+    pthread_mutex_lock(&d->lock);
+    d->quit = 1;
+    soundOutWake(d->soundOut);
+    pthread_mutex_unlock(&d->lock);
+    pthread_join(d->thread, NULL);
+    d->gaps = soundOutGaps(d->soundOut);
+    soundOutClose(d->soundOut);
+    d->soundOut = NULL;
+    if (d->copy)
+        fclose(d->copy);
+    d->copy = NULL;
+    empty(&d->queue);
+    empty(&d->atomic);
+    d->inAtomic = 0;
+}
+
+void DSPMKGetSoundOutFaults(int *gaps, int *lateMessages)
+/* How often the sound that is playing, or that was last played, was interrupted
+   because it could not be computed in time, and how many messages came after
+   their time. */
+{
+    NativeDSP *d = cur();
+    pthread_mutex_lock(&d->lock);
+    *gaps = (int) (d->soundOut ? soundOutGaps(d->soundOut) : d->gaps);
+    *lateMessages = (int) d->lateMessages;
+    pthread_mutex_unlock(&d->lock);
+}
+
 static void closeFile(NativeDSP *d)
 {
     if (!d->file)
@@ -936,6 +1264,7 @@ int DSPBoot(DSPLoadSpec *system)
 {
     NativeDSP *d = cur();
     (void) system;
+    stopSoundOut(d);
     closeFile(d);
     memset(d->x, 0, sizeof(d->x));
     memset(d->y, 0, sizeof(d->y));
@@ -952,8 +1281,10 @@ int DSPReboot(DSPLoadSpec *system) { return DSPBoot(system); }
 int DSPClose(void)
 {
     NativeDSP *d = cur();
+    stopSoundOut(d);
     closeFile(d);
     d->running = d->writing = d->writeEnabled = 0;
+    d->soundOutEnabled = d->smallBuffers = 0;
     d->userFunc = NULL;
     free(d->fileName);
     d->fileName = NULL;
@@ -996,24 +1327,46 @@ int DSPMKSetSamplingRate(double srate)
 
 int DSPStartAtAddress(DSPAddress startAddress)
 {
-    cur()->loopStart = startAddress;
+    NativeDSP *d = cur();
+    pthread_mutex_lock(&d->lock);
+    d->loopStart = startAddress;
+    pthread_mutex_unlock(&d->lock);
     return 0;
 }
 
-int DSPMKResumeOrchestra(void) { cur()->running = 1; return 0; }
-int DSPMKPauseOrchestra(void)  { cur()->running = 0; return 0; }
+static int setRunning(int yesOrNo)
+{
+    NativeDSP *d = cur();
+    pthread_mutex_lock(&d->lock);
+    d->running = yesOrNo;
+    if (d->soundOut) {
+        soundOutSetFlowing(d->soundOut, yesOrNo);
+        soundOutWake(d->soundOut);
+    }
+    pthread_mutex_unlock(&d->lock);
+    return 0;
+}
+
+int DSPMKResumeOrchestra(void) { return setRunning(1); }
+int DSPMKPauseOrchestra(void)  { return setRunning(0); }
 int DSPMKThawOrchestra(void)   { return DSPMKResumeOrchestra(); }
 int DSPMKFreezeOrchestra(void) { return DSPMKPauseOrchestra(); }
 
 int DSPMKPauseOrchestraTimed(DSPFix48 *aTimeStampP)
 {
-    advanceTo(aTimeStampP);
-    return DSPMKPauseOrchestra();
+    Message m = { PAUSE };
+    submit(aTimeStampP, m);
+    return 0;
 }
 
+/* The time of the sound now being heard, if it is live. */
 int DSPMKReadTime(DSPFix48 *dspTime)
 {
-    int64_t t = cur()->time;
+    NativeDSP *d = cur();
+    int64_t t;
+    pthread_mutex_lock(&d->lock);
+    t = d->time - (d->soundOut ? soundOutPending(d->soundOut) : 0);
+    pthread_mutex_unlock(&d->lock);
     dspTime->high24 = (int) ((t >> 24) & 0xffffff);
     dspTime->low24 = (int) (t & 0xffffff);
     return 0;
@@ -1026,14 +1379,22 @@ double DSPFix48ToDouble(register DSPFix48 *aFix48P)
 
 int DSPMKAwaitEndOfTime(DSPFix48 *aTimeStampP)
 {
-    advanceTo(aTimeStampP);
+    NativeDSP *d = cur();
+    Message m = { NOTHING };
+    submit(aTimeStampP, m);
+    if (d->soundOut && aTimeStampP) {
+        pthread_mutex_lock(&d->lock);
+        waitForTime(d, stampToTime(aTimeStampP), 1);
+        pthread_mutex_unlock(&d->lock);
+    }
     return 0;
 }
 
 int _DSPHostMessageTimed(DSPFix48 *aTimeStampP, int msg)
 {
+    Message m = { NOTHING };
     (void) msg;
-    advanceTo(aTimeStampP);
+    submit(aTimeStampP, m);
     return 0;
 }
 
@@ -1061,7 +1422,8 @@ int DSPMKEnableWriteData(void)
 
 int DSPMKStartWriteDataTimed(DSPTimeStamp *aTimeStampP)
 {
-    NativeDSP *d = advanceTo(aTimeStampP);
+    NativeDSP *d = cur();
+    Message m = { START_WRITING };
     if (!d->writeEnabled)
         return DSP_EMISC;
     if (d->fileName && !d->file) {
@@ -1072,6 +1434,6 @@ int DSPMKStartWriteDataTimed(DSPTimeStamp *aTimeStampP)
         }
         writeHeader(d);
     }
-    d->writing = 1;
+    submit(aTimeStampP, m);
     return 0;
 }

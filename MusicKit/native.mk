@@ -30,7 +30,7 @@ MK_SRC   = $(filter-out $(addprefix $(F)/MusicKit/,$(MK_SKIP)),\
              $(wildcard $(F)/MusicKit/*.m $(F)/MusicKit/*.c))
 SND_SRC  = $(filter-out $(addprefix $(F)/SndKit/,$(SND_SKIP)),\
              $(wildcard $(F)/SndKit/*.m $(F)/SndKit/*.c))
-DSP_SRC  = $(addprefix $(F)/MKDSP_Native/,dsp_native.c dsp_stubs.m \
+DSP_SRC  = $(addprefix $(F)/MKDSP_Native/,dsp_native.c dsp_soundout.c dsp_stubs.m \
              DSPerror_gnustep.m)
 UG_SRC   = $(wildcard $(F)/MKUnitGenerators/*.m)
 SP_SRC   = $(filter-out %/ArielQPMix.m,\

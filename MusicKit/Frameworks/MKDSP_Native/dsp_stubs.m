@@ -106,19 +106,7 @@ return 0;
 }
 
 
- int DSPMKDisableAtomicTimed(DSPFix48 *aTimeStampP)
-{
-return 0;
-}
-
-
  int DSPMKDisableBlockingOnTMQEmptyTimed(DSPFix48 *aTimeStampP)
-{
-return 0;
-}
-
-
- int DSPMKEnableAtomicTimed(DSPFix48 *aTimeStampP)
 {
 return 0;
 }
@@ -143,18 +131,6 @@ return 0;
 
 
  int DSPMKEnableSSISoundOut(void)
-{
-return 0;
-}
-
-
- int DSPMKEnableSmallBuffers(void)
-{
-return 0;
-}
-
-
- int DSPMKEnableSoundOut(void)
 {
 return 0;
 }
@@ -197,12 +173,6 @@ return 0;
 
 
 int DSPMKStartSSIReadData(void)
-{
-return 0;
-}
-
-
-int DSPMKStartSoundOut(void)
 {
 return 0;
 }

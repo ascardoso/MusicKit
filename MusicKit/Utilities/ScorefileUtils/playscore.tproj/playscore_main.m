@@ -40,6 +40,9 @@ Modification history prior to commit to CVS:
 #import <stdlib.h>
 #import <stdio.h>
 
+/* In the native DSP engine, dsp_native.c. */
+extern void DSPMKGetSoundOutFaults(int *gaps, int *lateMessages);
+
 #define SCORE_DIR @"Music/Scores/"
 #define SOUND_EXTENSION @"snd"
 
@@ -649,8 +652,16 @@ int main(int argc, char *argv[])
 	    [MKOrchestra run];                  
 	[MKConductor startPerformance];  
 	// sleep(10000);
-	if (weGotAnOpenOrch)
+	if (weGotAnOpenOrch) {
 	    [MKOrchestra close];                
+	    if (!outputFile && !quiet) {
+		int gaps, late;
+		DSPSetCurrentDSP([anOrch orchestraIndex]);
+		DSPMKGetSoundOutFaults(&gaps, &late);
+		if (gaps || late)
+		    fprintf(stderr, "The sound was interrupted %d times, and %d changes came late.\n", gaps, late);
+	    }
+	}
 	for (i = 0; i < 2; i++)
 	    [midis[i] close];
 	if (!quiet)
