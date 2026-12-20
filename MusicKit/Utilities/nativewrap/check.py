@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Tests the native synthesis engine.   check.py <playscore> <score dir> <output dir>
+"""Tests the native synthesis engine.
+
+check.py <playscore> <livetest> <score dir> <output dir>
 
 1. Plays a known note on every synthesis instrument in the library, and measures
    the pitch, the level and the silence after the release.
 2. Compares the sidebands of an FM note with the Bessel functions that define them.
 3. Renders every scorefile twice: each must succeed, make sound, and give the
    same bytes both times.
+4. Plays some scores live, on a silent clock instead of a sound device: the sound
+   must be that of the file, without interruption.
+5. Plays notes live at uneven moments: each must sound when it should.
 
 Uses only the Python standard library. Leaves the sound files in the output dir.
 """
@@ -134,6 +139,47 @@ def check_fm(playscore, out):
         worst = max(worst, abs(level(x, rate, f) / scale - abs(bessel(abs(n), index))))
     report(worst < .03, "FM spectrum", "largest sideband error %.3f of full level" % worst)
 
+LIVE_SCORES = ["Examp1.score", "Examp2.score", "Examp5.score", "Examp9.score"]
+
+def live(command, copy):
+    """Runs a program without a sound device, copying what it plays."""
+    env = dict(os.environ, MUSICKIT_SOUND_OUT="none", MUSICKIT_SOUND_OUT_COPY=copy)
+    return subprocess.Popen(command, env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, errors="replace")
+
+def check_live_scores(playscore, scores, out):
+    """Needs the files that check_scores() has left."""
+    runs = []
+    for file in LIVE_SCORES:                  # all at once, since it takes a while
+        copy = os.path.join(out, file + ".raw")
+        runs.append((file, copy, live([playscore, os.path.join(scores, file)], copy)))
+    for file, copy, run in runs:
+        errors = run.communicate()[1]
+        data = open(os.path.join(out, file + ".snd"), "rb").read()
+        a = array.array("h", data[struct.unpack(">I", data[4:8])[0]:])
+        if sys.byteorder == "little":
+            a.byteswap()
+        same = run.returncode == 0 and a.tobytes() in open(copy, "rb").read()
+        smooth = "interrupted" not in errors
+        report(same and smooth, "live " + file, ("same as the file" if same else "DIFFERS")
+               + ("" if smooth else ", INTERRUPTED"))
+
+def check_live_notes(livetest, out):
+    copy, rate = os.path.join(out, "livetest.raw"), 22050
+    run = live([livetest, "0.1"], copy)
+    sent = [float(t) for t in run.communicate()[0].split()]
+    a = array.array("h", open(copy, "rb").read())
+    heard, last = [], -rate
+    for i in range(0, len(a), 2):
+        if abs(a[i]) + abs(a[i + 1]) > 8:
+            if i // 2 - last > 600:
+                heard.append(i / 2 / rate)
+            last = i // 2
+    # The delta time says that each change takes effect .1 seconds later.
+    error = max((abs(h - s - .1) for s, h in zip(sent, heard)), default=1)
+    report(len(sent) == len(heard) == 12 and error < .01, "live notes",
+           "%d of %d heard, at most %.1f ms off" % (len(heard), len(sent), error * 1000))
+
 def check_scores(playscore, scores, out):
     for file in sorted(os.listdir(scores)):
         if not file.endswith("score"):
@@ -152,12 +198,14 @@ def check_scores(playscore, scores, out):
                % (len(channels[0]) / rate, peak, "" if same else "NOT REPEATABLE"))
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         sys.exit(__doc__)
-    playscore, scores, out = sys.argv[1:]
+    playscore, livetest, scores, out = sys.argv[1:]
     os.makedirs(out, exist_ok=True)
     check_patches(playscore, out)
     check_fm(playscore, out)
     check_scores(playscore, scores, out)
+    check_live_scores(playscore, scores, out)
+    check_live_notes(livetest, out)
     print("%d failed" % failures if failures else "all passed")
     sys.exit(failures != 0)

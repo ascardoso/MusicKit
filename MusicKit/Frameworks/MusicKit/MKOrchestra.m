@@ -794,7 +794,8 @@ static int resoAlloc(MKOrchestra *self,id factObj,MKOrchMemStruct *reloc);
         s = [[NSUserDefaults standardUserDefaults] objectForKey: name];
     }
     s = [[NSUserDefaults standardUserDefaults] objectForKey: @"MKOrchestraSoundOut"];
-    if ([s isEqualToString: @"Host"] && ([self capabilities] & MK_hostSoundOut))
+    /* As documented, sound goes to the host unless the user chose otherwise. */
+    if ((!s || [s isEqualToString: @"Host"]) && ([self capabilities] & MK_hostSoundOut))
 	[self setHostSoundOut: YES];
     return self;
 }
@@ -3730,7 +3731,7 @@ id factObj,beforeObj,afterObj;
     if (_nextCompatibleSerialPort)
 	rtn = MK_nextCompatibleDSPPort;
     else rtn = 0;
-    return (rtn | (MK_serialSoundOut | MK_soundIn | MK_soundfileOut));
+    return (rtn | (MK_hostSoundOut | MK_serialSoundOut | MK_soundIn | MK_soundfileOut));
 #endif    
 }
 
