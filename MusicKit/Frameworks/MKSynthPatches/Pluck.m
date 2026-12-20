@@ -30,26 +30,6 @@
 #import <objc/HashTable.h> /*sb: was way down the file. */
 
 @implementation Pluck:MKSynthPatch
-{
-    /* Here are the parameters. */
-    double freq;                  /* Frequency.   */
-    double sustain;               /* Sustain parameter value */
-    double ampRel;                /* AmpRel parameter value.*/
-    double decay;                 /* Decay parameter value. */
-    double bright;                /* Brightness parameter value */
-    double amp;                   /* Amplitude parameter value.   */
-    double bearing;               /* Bearing parameter value. */
-    double baseFreq;              /* Frequency, not including pitch bend  */
-    int pitchBend;                /* Modifies freq. */
-    double pitchBendSensitivity;  /* How much effect pitchBend has. */
-    double velocitySensitivity;   /* How much effect velocity has. */
-    int velocity;                 /* Velocity scales bright. */
-    int volume;                   /* Midi volume pedal */
-    id _reservedPluck1;
-    id _reservedPluck2;
-    int _reservedPluck3;
-    void * _reservedPluck4;
-}
 /* Plucked string without fine-tuning of pitch, 
    as described in Jaffe/Smith, Computer Music Journal
    Vol. 7, No. 2, Summer 1983. 
@@ -601,7 +581,7 @@ static void setDefaults(Pluck *self)
 -init
 {
     if (!noiseLocObj) { /* Create place-holder. */
-	noiseLocObj = [Object new];
+	noiseLocObj = [NSObject new];
 	slaveLists = [[NSMutableArray alloc] init]; /* Mapping from DSP number to 'slave'
 				      shared objects. This is an attempt
 				      to do something more efficient than
@@ -636,7 +616,7 @@ static void setDefaults(Pluck *self)
     [ONEZERO clear]; /* There could be old large samples in the loop. */
     [DSWITCH setDelayTicks:attSamps/DSPMK_NTICK + 1];
     [OUT2SUM setInput:PP];
-    [synthElements makeObjectsPerform:@selector(run)];
+    [synthElements makeObjectsPerformSelector:@selector(run)];
     return self;
 }
 
@@ -689,8 +669,8 @@ static void setDefaults(Pluck *self)
    * key/value pairs as controller-number/controller-value. Our implementation
    * here ignores all but MIDI_MAINVOLUME.  */
 {
-#   define CONTROLPRESENT(_key) [controllers isKey:(const void *)_key]
-#   define GETVALUE(_key) (int)[controllers valueForKey:(const void *)_key]
+#   define CONTROLPRESENT(_key) [controllers objectForKey: [NSNumber numberWithInt: _key]]
+#   define GETVALUE(_key) [[controllers objectForKey: [NSNumber numberWithInt: _key]] intValue]
     if (CONTROLPRESENT(MIDI_MAINVOLUME))
       volume = GETVALUE(MIDI_MAINVOLUME);
     return self;

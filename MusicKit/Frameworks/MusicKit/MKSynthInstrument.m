@@ -178,7 +178,7 @@ static NSMutableArray *initPatchLists(NSArray *oldLists)
 	activeNewest = orphanList->activeNewest;
     } 
     [oldLists release];           /* Flush patch lists */
-    newLists = [NSMutableArray array];
+    newLists = [[NSMutableArray alloc] init];
 //	[Storage newCount:0 elementSize:PLISTSIZE description:[PLISTDESCR UTF8String]];
     if (oldLists) {
 	[p setActiveNewest: activeNewest];
@@ -186,6 +186,7 @@ static NSMutableArray *initPatchLists(NSArray *oldLists)
     }
 //    [newLists insertElement:(char *)&p at:0];
     [newLists addObject: p];
+    [p release];
     return newLists;
 }
 
@@ -595,8 +596,11 @@ static void alternatePatchMsg(void)
 	      /* Add to taggedPatchSet. */
 	      if (noteTag != MAXINT)
                     [taggedPatches setObject: currentPatch forKey: [NSNumber numberWithInt: noteTag]];
-	      if (phraseStatus == MK_phraseOnPreempt)
+	      if (phraseStatus == MK_phraseOnPreempt) {
+		/* If it's still needed, the preemption message has retained it. */
+		[aNote release];
 		return self;
+	      }
 	      [currentPatch controllerValues:controllerTable];
 	  } 
 	  if (![currentPatch noteOn:aNote]) { /* Synthpatch abort? */

@@ -85,40 +85,7 @@ Modification history:
  * *          value of useInitialvalue).
  * * 	t0 is ignored. 	
  */
-{
-    id anEnv;                     /* The envelope, if any. */
-    double (*scalingFunc)();      /* scalingFunc is a double-valued scaling
-				     function of two arguments:
-				     the current double value
-				     and the UnitGenerator instance id.
-				     If funPtr is NULL,
-				     the identity mapping is used. */
-    int envelopeStatus;           /* Status of last envelope point accessed.
-				     I.e. if we just set the target which  
-				     is the stickpoint, envelopeStatus is
-				     MK_stickPoint. */
-    int arrivalStatus;            /* Status of actual progression on the
-				     DSP. I.e. if we have already interrupted
-				     the trajectory to the stickpoint,
-				     arrivalStatus is MK_stickPoint. */
-    double timeScale;             /* time scaling. The time constants are
-				     scaled as well. */
-    double releaseTimeScale;      /* For the post-stick-point segment. */
-    double yScale;                /* Y scale */
-    double yOffset;               /* Y offset */
-    double targetX;               /* X value of current target. */
-    char useInitialValue;         /* Controls whether initial value of
-				     envelope is used. */
-    int curPt;                    /* Current envelope point. */
-    double _reservedAsymp1;
-    MKMsgStruct * _reservedAsymp2;
-    double _reservedAsymp3;
-    double _reservedAsymp4;
-    double _reservedAsymp5;
-    double _reservedAsymp6;
-    double _reservedAsymp7;
-    DSPDatum _reservedAsymp8;
-}
+
 enum _args { aout, trg, rate, amp};
 
 #define _tScale _reservedAsymp1
@@ -198,7 +165,7 @@ static id clockConductor = nil;
 {
     if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                   "Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
+                   @"Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
     return MKSetUGDatumArg(self,trg,_MKDoubleToFix24(aVal));
 }
 
@@ -210,7 +177,7 @@ static id clockConductor = nil;
 {
     if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                   "Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
+                   @"Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
     return MKSetUGDatumArg(self,trg,_MKDoubleToFix24(aVal));
 }
 
@@ -223,7 +190,7 @@ static id clockConductor = nil;
     DSPFix48 aFix48;
     if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                   "Setting current value of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
+                   @"Setting current value of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
     DSPDoubleToFix48UseArg(aVal,&aFix48);
     return MKSetUGDatumArgLong(self,amp,&aFix48);
 }
@@ -233,7 +200,7 @@ static id setRate(AsympUG *self,double aVal)
     self->_rateValue = (aVal >= MAXRATE) ? MAXINTRATE : _MKDoubleToFix24(aVal);
     if (_MK_ORCHTRACE(self->orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                   "Setting rate of UG%d_%s to %f",self->_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
+                   @"Setting rate of UG%d_%s to %f",self->_instanceNumber,[NSStringFromClass([self class]) UTF8String],aVal);
     return MKSetUGDatumArg(self,rate,self->_rateValue);
 }
 
@@ -332,7 +299,7 @@ static id setT60(AsympUG *self,double seconds)
 	{
 	    if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
 	      _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                    "Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
+                    @"Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
 			   lastVal);
 	    MKSetUGDatumArg(self,trg,DSPDoubleToFix24(lastVal));
 	    setT60(self,MKGetPreemptDuration());
@@ -399,7 +366,7 @@ static id setT60(AsympUG *self,double seconds)
 	/* we head for the new target y */
 	if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
 	  _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                "Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
+                @"Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
 		       newTargetY);
 	MKSetUGDatumArg(self,trg,_MKDoubleToFix24(newTargetY));
 	if (arrivalStatus != MK_noEnvError || curPt == 1)
@@ -421,7 +388,7 @@ static id setT60(AsympUG *self,double seconds)
 	}
 	if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
 	  _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                "Setting amp of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
+                @"Setting amp of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
 		       newCurrentAmp);
 	MKSetUGDatumArgLong(self,amp,
 			    DSPDoubleToFix48UseArg(newCurrentAmp,&aVal));
@@ -444,7 +411,8 @@ static id setT60(AsympUG *self,double seconds)
     return anEnv;
 }
 
-#define NEXTPOINT() (*_msgPtr->_methodImp)(self,@selector(_nextPoint))
+#define NEXTPOINT() \
+  ((id (*)(id, SEL)) _msgPtr->_methodImp)(self,@selector(_nextPoint))
 #define NEXTTIME _msgPtr->_timeOfMsg
 
 
@@ -480,7 +448,7 @@ static id setT60(AsympUG *self,double seconds)
 	  _targetY = scalingFunc(_targetY,self);
 	if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
 	  _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                "Setting amp of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],_targetY);
+                @"Setting amp of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],_targetY);
 	MKSetUGDatumArgLong(self,amp,DSPDoubleToFix48UseArg(_targetY,&aVal));
 	switch (envelopeStatus) {
 	    /* This is to check for a special case.
@@ -491,7 +459,7 @@ static id setT60(AsympUG *self,double seconds)
 	  case MK_stickPoint:
             if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
 	      _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                    "Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
+                    @"Setting target of UG%d_%s to %f",_instanceNumber,[NSStringFromClass([self class]) UTF8String],
 			   _targetY);
             MKSetUGDatumArg(self,trg,_MKDoubleToFix24(_targetY));
 	  default:
@@ -509,7 +477,7 @@ static id setT60(AsympUG *self,double seconds)
     DSPFix48 zeros = {0,0};
     if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-		   "Setting amp of UG%d_%s to 0 (idle).",_instanceNumber,[self name],;
+		   @"Setting amp of UG%d_%s to 0 (idle).",_instanceNumber,[self name],;
     MKSetUGDatumArgLong(self,amp,&zeros); /* Leave ramper in a known state.
 					   At this point, we have given
 					   ourselves MKGetPreemptDuration() time
@@ -555,7 +523,7 @@ static id setT60(AsympUG *self,double seconds)
     DSPDoubleToFix48UseArg(aVal,&aFix48);
     if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-		   "Setting rate of UG%d_%s to 0, amp and target to %f.",_instanceNumber,
+		   @"Setting rate of UG%d_%s to 0, amp and target to %f.",_instanceNumber,
                    [NSStringFromClass([self class]) UTF8String],aVal);
     MKSetUGDatumArg(self,rate,_rateValue = 0); /* fixes overflow bug in ug */
     MKSetUGDatumArgLong(self,amp,&aFix48);
@@ -619,7 +587,7 @@ static id setT60(AsympUG *self,double seconds)
     /* we head for the new target y(n) */
     if (_MK_ORCHTRACE(orchestra,MK_TRACEDSP))
       _MKOrchTrace(self->orchestra,MK_TRACEDSP,
-                   "Setting target of UG%d_%s to %f.",_instanceNumber,[NSStringFromClass([self class]) UTF8String],_targetY);
+                   @"Setting target of UG%d_%s to %f.",_instanceNumber,[NSStringFromClass([self class]) UTF8String],_targetY);
     MKSetUGDatumArg(self,trg,_MKDoubleToFix24(_targetY));
     /* Schedule a _nextPoint message to self at time targetX. This is
        the time to interrupt the trajectory towards y(n) */

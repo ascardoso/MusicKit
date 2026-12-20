@@ -24,7 +24,7 @@
 {
     id *theList;
 }
--(void)init;
+-init;
 -(void)dealloc;
 -(id)objectAtIndex:(int)indx;
 -(id *)baseAddress;

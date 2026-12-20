@@ -449,6 +449,13 @@ static NSString * orchMemSegmentNames[(int) MK_numOrchMemSegments] =
 /* Sent once at start-up time. */
 + (void) initialize
 {
+    static BOOL beenHere = NO;
+
+    /* Subclasses inherit this method, and some code sends it explicitly.
+       Running it again would forget every orchestra made so far. */
+    if (self != [MKOrchestra class] || beenHere)
+	return;
+    beenHere = YES;
     _MKLinkUnreferencedClasses([MKUnitGenerator class], [MKSynthData class], [_OrchloopbeginUG class]);
     NSAssert(((DSP_SINE_SPACE == 2) && (DSP_MULAW_SPACE == 1)), @"Need to change SINTABLESPACE or MULAWTABLESPACE.");
     defaultOrchloopClass = [_OrchloopbeginUG class];
@@ -476,6 +483,44 @@ static NSString * orchMemSegmentNames[(int) MK_numOrchMemSegments] =
     initDataMemBlockCache();
 }    
 
+- setOnChipMemoryConfigDebug: (BOOL) debugIt patchPoints: (short) count
+    /* Sets configuration of onchip memory. The default is no debug and
+    DEFAULTONCHIPPATCHPOINTS on-chip patchpoints. You may need to set onchip
+    patchpoints to a smaller number if you are using unit generators with a lot
+    of l arguments. You may not reconfigure when open. Setting count to 0 uses a
+    default value. */
+{
+    int oldCount = onChipPatchPoints;
+
+    if (deviceStatus != MK_devClosed)
+	return nil;
+    if (count > 32) /* 32 is maximum (because we use a bit vector for alloc) */
+	count = 32;
+    _bottomOfMemory = ((debugIt) ? _PLI_USR : _DEGMON_L);
+    onChipPatchPoints = ((count) ? count : DEFAULTONCHIPPATCHPOINTS);
+    _onChipPPPartitionSize = DSPMK_NTICK * onChipPatchPoints;
+    if ((MAXLARG - MINLARG) <= 0 && oldCount) { /* Don't set it */
+	onChipPatchPoints = oldCount;
+	_onChipPPPartitionSize = DSPMK_NTICK * onChipPatchPoints;
+    }
+    return self;
+}
+
+- setOffChipMemoryConfigXArg: (float) xPercentage yArg: (float) yPercentage
+    /* Sets the fractions of off-chip memory set aside for x and y arguments.
+    Zero means the default. */
+{
+    if (xPercentage <= 0)
+	xPercentage = XARGPCDEFAULT;
+    if (yPercentage <= 0)
+	yPercentage = YARGPCDEFAULT;
+    if ((deviceStatus != MK_devClosed) || (xPercentage + yPercentage > 1.0))
+	return nil;
+    _xArgPercentage = xPercentage;
+    _yArgPercentage = yPercentage;
+    return self;
+}
+
 // Nowdays a "DSP" becomes an abstract concept of processing resource rather than an actual hardware device.
 // In theory it could be another DSP processor, a native processor (for multi-processor machines) or a vector unit.
 // We retain the indexing to allow allocation of processing resources.
@@ -487,6 +532,9 @@ static NSString * orchMemSegmentNames[(int) MK_numOrchMemSegments] =
     if(self != nil) {
 	orchIndex = dspIndex;
 	deviceStatus = MK_devClosed;
+	[self setOnChipMemoryConfigDebug: [[NSUserDefaults standardUserDefaults] boolForKey: @"MKDSPDebug"]
+			     patchPoints: 0];
+	[self setOffChipMemoryConfigXArg: XARGPCDEFAULT yArg: YARGPCDEFAULT];
 	_simFP = NULL;
 	[dspNumToOrch setObject: self forKey: [NSNumber numberWithInt: orchIndex]];
 	// TODO orchs = [dspNumToOrch values];
@@ -686,9 +734,9 @@ static void _MKTimeStamp()
     if (monitorFileName)      /* Allow user-override */
 	return monitorFileName;
     if (!_driverParMonitorFileName)
-        _driverParMonitorFileName = [self driverParameter: [NSString stringWithUTF8String: DSPDRIVER_PAR_MONITOR_4_2]];
+        _driverParMonitorFileName = [[self driverParameter: [NSString stringWithUTF8String: DSPDRIVER_PAR_MONITOR_4_2]] retain];
     if (!_driverParMonitorFileName) /* Pre-4.2 driver? */
-        _driverParMonitorFileName = [self driverParameter: [NSString stringWithUTF8String: DSPDRIVER_PAR_MONITOR]];
+        _driverParMonitorFileName = [[self driverParameter: [NSString stringWithUTF8String: DSPDRIVER_PAR_MONITOR]] retain];
     return _driverParMonitorFileName;
 #endif
 }
@@ -902,7 +950,7 @@ MKOrchestra returns nil, else self. TODO self should be replaced by the known si
 {
     id rtnVal;
     register unsigned short i;
-    FOREACHORCH(i);
+    FOREACHORCH(i)
     if ((rtnVal = [orchs[i] allocUnitGenerator: classObj]))
         return rtnVal;
     return nil;
@@ -913,8 +961,29 @@ MKOrchestra returns nil, else self. TODO self should be replaced by the known si
 {
     id rtnVal;
     register unsigned short i;
-    FOREACHORCH(i);
+    FOREACHORCH(i)
     if ((rtnVal = [orchs[i] allocSynthData: segment length: size]))
+        return rtnVal;
+    return nil;
+}
+
++allocModulusSynthData:(MKOrchMemSegment)segment length:(unsigned )size
+  /* Allocate some private data memory on the first DSP which has room. */
+{
+    id rtnVal;
+    register unsigned short i;
+    FOREACHORCH(i)
+    if ((rtnVal = [orchs[i] allocModulusSynthData:segment length:size]))
+        return rtnVal;
+    return nil;
+}
+
++allocModulusPatchpoint:(MKOrchMemSegment)segment
+{
+    id rtnVal;
+    register unsigned short i;
+    FOREACHORCH(i)
+    if ((rtnVal = [orchs[i] allocModulusPatchpoint:segment]))
         return rtnVal;
     return nil;
 }
@@ -925,7 +994,7 @@ MKOrchestra returns nil, else self. TODO self should be replaced by the known si
 {
     id rtnVal;
     register unsigned short i;
-    FOREACHORCH(i);
+    FOREACHORCH(i)
     if ((rtnVal = [orchs[i] allocPatchpoint: segment]))
         return rtnVal;
     return nil;
@@ -945,7 +1014,7 @@ MKOrchestra returns nil, else self. TODO self should be replaced by the known si
 {
     id rtnVal;
     register int i;
-    FOREACHORCH(i);
+    FOREACHORCH(i)
     if ((rtnVal = [orchs[i] allocSynthPatch: aSynthPatchClass patchTemplate: p]))
         return rtnVal;
     return nil;
@@ -1851,6 +1920,8 @@ static id loadOrchLoop(MKOrchestra *self)
 	*/
     self->xSink = [self allocPatchpoint: MK_xPatch];
     self->ySink = [self allocPatchpoint: MK_yPatch];
+    self->xModulusSink = [self allocModulusPatchpoint: MK_xPatch];
+    self->yModulusSink = [self allocModulusPatchpoint: MK_yPatch];
     self->xZero = [self allocPatchpoint: MK_xPatch];
     [self->xZero clear];
     self->yZero = [self allocPatchpoint: MK_yPatch];
@@ -2478,6 +2549,55 @@ static DSPAddress allocMem(MKOrchestra *self,MKOrchMemSegment segment,unsigned s
 		     orchMemSegmentNames[segment],baseAddr,size);
     return [MKSynthData _newInOrch: self index: orchIndex
 			    length: size segment: segment baseAddr: baseAddr isModulus: NO];
+}
+
+-_allocModulusSynthData:(MKOrchMemSegment)segment length:(unsigned)size 
+{
+    DSPAddress baseAddr;
+    if (size > 32768)
+      return nil;
+    baseAddr = allocMem(self,segment,size,YES);
+    if (baseAddr == BADADDR)
+      return nil;
+    else if (baseAddr == NOMEMORY) {
+	lastAllocFailStr = 
+	  @"Allocation failure: No more data memory for that modulus."; 
+	if (_MK_ORCHTRACE(self,MK_TRACEORCHALLOC))
+          _MKOrchTrace(self,MK_TRACEORCHALLOC,lastAllocFailStr);
+        return nil;
+    }
+    else if (_MK_ORCHTRACE(self,MK_TRACEORCHALLOC))
+      _MKOrchTrace(self,MK_TRACEORCHALLOC,
+                   @"allocModulusSynthData returns %@ %d of length %d.",
+                   orchMemSegmentNames[segment],baseAddr,size);
+    return [MKSynthData _newInOrch:self index:orchIndex
+          length:size segment:segment baseAddr:baseAddr isModulus:YES];
+}
+
+-allocModulusSynthData:(MKOrchMemSegment)segment length:(unsigned)size 
+  /* Like allocSynthData: but does modulus memory allocation.
+   */
+{
+    if (_MK_ORCHTRACE(self,MK_TRACEORCHALLOC))
+      _MKOrchTrace(self,MK_TRACEORCHALLOC,
+                   @"allocModulusSynthData: looking in segment %@ for size %d.",
+                   orchMemSegmentNames[segment],size);
+    if (segment != MK_xData && segment != MK_yData)
+      return nil;
+    return [self _allocModulusSynthData:segment length:size];
+}
+
+-allocModulusPatchpoint:(MKOrchMemSegment)segment
+  /* Like allocSynthData: but does modulus memory allocation.
+   */
+{
+    if (_MK_ORCHTRACE(self,MK_TRACEORCHALLOC))
+      _MKOrchTrace(self,MK_TRACEORCHALLOC,
+                   @"allocModulusPatchpoint: looking in segment %@.",
+                   orchMemSegmentNames[segment]);
+    if (segment != MK_xPatch && segment != MK_yPatch)
+      return nil;
+    return [self _allocModulusSynthData:segment length:DSPMK_NTICK];
 }
 
 -allocPatchpoint: (MKOrchMemSegment) segment 
@@ -3420,7 +3540,7 @@ unsigned *optionP;
     else rtnVal = [factObj _allocFromList: self->orchIndex];
     if (rtnVal) {
         *optionP = WIN;
-        return rtnVal;
+        return [rtnVal retain];    /* The caller owns it, as with a new one. */
     }
     *optionP = KEEPTRYING;
     return nil;
@@ -3442,7 +3562,7 @@ int allocErr;
 	    break;
 	default: 
 	    self->lastAllocFailStr = 
-            [NSString stringWithFormat: @"Allocation failure. Not enough %@ memory.",
+            [[NSString alloc] initWithFormat: @"Allocation failure. Not enough %@ memory.",
 		orchMemSegmentNames[allocErr]];
 	    break;
     }

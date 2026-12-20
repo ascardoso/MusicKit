@@ -58,7 +58,7 @@ extern NSString *_MKSPsVal;
 #define wavePar(note,par,default) \
   (oValid (_MKSPoVal=MKGetNoteParAsWaveTable(note,par)) ? _MKSPoVal : default)
 #define stringParNoCopy(note,par,default) \
-  (sValid (_MKSPsVal=MKGetNoteParAsStringNoCopy(note,par)) ? _MKSPsVal : default)
+  ([(_MKSPsVal=MKGetNoteParAsStringNoCopy(note,par)) length] ? _MKSPsVal : default)
 
 /* The following macros first check if a parameter is present in the note.
    If so, they update a variable and return true. If not, they leave the
@@ -73,7 +73,7 @@ extern NSString *_MKSPsVal;
 #define updateWavePar(note, par, var) \
   (oValid (oValid (_MKSPoVal=MKGetNoteParAsWaveTable(note,par)) ? (var=_MKSPoVal) : nil))
 #define updateStringParNoCopy(note, par, var) \
-  (sValid (sValid (_MKSPsVal=MKGetNoteParAsStringNoCopy(note,par)) ? (var=_MKSPsVal) : @""))
+  ([(_MKSPsVal=MKGetNoteParAsStringNoCopy(note,par)) length] ? ((var=_MKSPsVal), YES) : NO)
 
 #define updateFreq(note, var) \
   (dValid (dValid (_MKSPdVal=[note freq]) ? (var=_MKSPdVal) : MK_NODVAL))

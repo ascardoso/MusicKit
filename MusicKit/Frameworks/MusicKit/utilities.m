@@ -753,7 +753,7 @@ _MKMakeStrRealloc(str, newStrPtr)
     return *newStrPtr;
 }
 
-#if 0
+#if 1
 /* This should be left here, even though there is an inline version
  * in the header file.  (See compiler manual,which says:
  * This combination of inline and extern has almost the effect of a
@@ -817,12 +817,14 @@ int _MKFindAppWrapperFile(NSString *fileName, NSString **returnName)
          */
 {
 	NSBundle *bundle = [NSBundle mainBundle];
-        NSString *retName;
+	NSString *path;
 	if (!bundle)
    	   return 0;
-        retName = [bundle pathForResource:fileName ofType:@""];
-        returnName = &retName;
-	return (retName != nil);
+	path = [bundle pathForResource:fileName ofType:@""];
+	if (path == nil)
+	   return 0;
+	*returnName = path;
+	return 1;
 }
 
 void MKLoadAllBundlesOneOff(void)

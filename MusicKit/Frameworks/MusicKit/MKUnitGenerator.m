@@ -851,7 +851,8 @@ id MKSetUGAddressArgToInt(MKUnitGenerator *self,unsigned argNum,DSPAddress addr)
 
 static id specialAddressVal(MKUnitGenerator *self, unsigned int argNum, SEL orchSel)
 {
-#   define INTARG(_x) ((id)_x)
+    /* segmentSink: and segmentZero: take an enum, not an object. */
+    typedef id (*SegmentMethod)(id, SEL, MKOrchMemSegment);
     int ec;
     id memObj;
     register MKUGArgStruct *argP = &self->args[argNum];
@@ -862,9 +863,8 @@ static id specialAddressVal(MKUnitGenerator *self, unsigned int argNum, SEL orch
 	if (argP->addressMemSpace == DSP_MS_N)
 	  return addrSetErr(self,argNum);
     }
-    NSCAssert(sizeof(id)==sizeof(int), @"specialAddressVal() assumes sizeof(id) == sizeof(int).");
-    memObj = [[self orchestra] performSelector:orchSel 
-	    withObject: INTARG(((argP->addressMemSpace == DSP_MS_X) ? (int) MK_xPatch : (int) MK_yPatch))];
+    memObj = ((SegmentMethod) [self->orchestra methodForSelector: orchSel])
+	(self->orchestra, orchSel, (argP->addressMemSpace == DSP_MS_X) ? MK_xPatch : MK_yPatch);
     memP =  [memObj orchAddrPtr];
     if (optimize(self,argNum,argP,memP->address,0))
       return self;
@@ -1197,7 +1197,7 @@ extern int _MKOrchestraGetNoops(void);
 {
     static int UGInstanceCount = 0; /* Just counts up forever (for debugging) */
     int ec;
-    MKUnitGenerator *aUG = [[self superclass] allocWithZone:NSDefaultMallocZone()];
+    MKUnitGenerator *aUG = [super allocWithZone:NSDefaultMallocZone()];
     /* Must send to super here because self version is overridden. */
     aUG->_instanceNumber = UGInstanceCount++;
     aUG->_classInfo = [[aUG class] classInfo];

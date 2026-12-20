@@ -40,6 +40,9 @@ Modification history prior to commit to CVS:
 #import <stdlib.h>
 #import <stdio.h>
 
+/* In the native DSP engine, dsp_native.c. */
+extern void DSPMKGetSoundOutFaults(int *gaps, int *lateMessages);
+
 #define SCORE_DIR @"Music/Scores/"
 #define SOUND_EXTENSION @"snd"
 
@@ -241,6 +244,17 @@ static BOOL checkForMidi(id obj)
 static void nullErrorHandler(NSString *msg)
 {
     NSLog(@"%@", msg);
+}
+
+/* Returns an array holding a place for the instrument of each part. Places of
+   parts that have no instrument stay NSNull. */
+static NSMutableArray *newInstrumentPlaces(int partCount)
+{
+    NSMutableArray *places = [[NSMutableArray alloc] initWithCapacity: partCount];
+
+    while (partCount-- > 0)
+	[places addObject: [NSNull null]];
+    return places;
 }
 
 static int openOrch(int orchIndex, BOOL waitForIt, BOOL quiet, BOOL allDSPs)
@@ -447,7 +461,7 @@ int main(int argc, char *argv[])
             partPerformers = [(MKScorePerformer *) aPerformer partPerformers];
 	    partCount = [partPerformers count];
 	    if (repeat == 0) {
-		instruments = [NSMutableArray arrayWithCapacity: partCount];
+		instruments = newInstrumentPlaces(partCount);
 	    }
 	    for (i = 0; i < partCount; i++) {
 		partPerformer = [partPerformers objectAtIndex: i];
@@ -504,7 +518,7 @@ int main(int argc, char *argv[])
 		    }
 		    weGotAnOpenOrch = YES;
 		    if (repeat == 0) {
-                        [instruments insertObject:  anIns = [MKSynthInstrument new] atIndex: i];      
+                        [instruments replaceObjectAtIndex: i withObject: anIns = [MKSynthInstrument new]];      
 			[[partPerformer noteSender] connect: [anIns noteReceiver]];
 		    }
                     [(MKSynthInstrument *)(anIns = [instruments objectAtIndex: i])
@@ -521,7 +535,7 @@ int main(int argc, char *argv[])
                         fprintf(stderr,
 				"Could only allocate %d instead of %d %ss for %s\n",
 				synthPatchCount, voices,
-				[[synthPatchClass name] UTF8String], [MKGetObjectName(aPart) UTF8String]);
+				[NSStringFromClass(synthPatchClass) UTF8String], [MKGetObjectName(aPart) UTF8String]);
 		}
 	    }
 	}
@@ -536,6 +550,8 @@ int main(int argc, char *argv[])
 	    
 	    noteSenders = [aPerformer noteSenders];
 	    partCount = [noteSenders count];
+	    if (repeat == 0)
+		instruments = newInstrumentPlaces(partCount);
 	    for (i = 0; i < partCount; i++) {
 		aNoteSender = [noteSenders objectAtIndex: i];
 		partInfo = [(MKScorefilePerformer *) aPerformer infoNoteForNoteSender: aNoteSender];
@@ -586,8 +602,7 @@ int main(int argc, char *argv[])
 		    }
 		    weGotAnOpenOrch = YES;
 		    if (repeat == 0) {
-			instruments = [NSMutableArray arrayWithCapacity: partCount];
-			[instruments insertObject: [MKSynthInstrument new] atIndex: i];      
+			[instruments replaceObjectAtIndex: i withObject: [MKSynthInstrument new]];      
 		    }
 		    anIns = (MKSynthInstrument *) [instruments objectAtIndex: i];
 		    [aNoteSender connect: [anIns noteReceiver]];
@@ -602,7 +617,7 @@ int main(int argc, char *argv[])
 		    if (repeat == 0 && synthPatchCount < voices) 
 			if (!quiet)
 			    fprintf(stderr, "Could only allocate %d instead of %d %ss for %s\n",
-				    synthPatchCount, voices, [[synthPatchClass name] UTF8String],
+				    synthPatchCount, voices, [NSStringFromClass(synthPatchClass) UTF8String],
 				    [MKGetObjectName(aNoteSender) UTF8String]);
 		}
 	    }
@@ -637,8 +652,16 @@ int main(int argc, char *argv[])
 	    [MKOrchestra run];                  
 	[MKConductor startPerformance];  
 	// sleep(10000);
-	if (weGotAnOpenOrch)
+	if (weGotAnOpenOrch) {
 	    [MKOrchestra close];                
+	    if (!outputFile && !quiet) {
+		int gaps, late;
+		DSPSetCurrentDSP([anOrch orchestraIndex]);
+		DSPMKGetSoundOutFaults(&gaps, &late);
+		if (gaps || late)
+		    fprintf(stderr, "The sound was interrupted %d times, and %d changes came late.\n", gaps, late);
+	    }
+	}
 	for (i = 0; i < 2; i++)
 	    [midis[i] close];
 	if (!quiet)

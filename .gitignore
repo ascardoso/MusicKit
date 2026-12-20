@@ -10,3 +10,6 @@ derived_src
 *.log
 *.status
 *.cache
+.build/
+/MusicKit/Makefile
+/MusicKit/build/native/

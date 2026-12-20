@@ -198,7 +198,7 @@ enum _args { atab, mtab, amp, aout, inc, phs};
 +(int)defaultTableLength:anObj
 {
     if ([anObj isKindOfClass: [Samples class]])
-      return [[anObj sound] sampleCount];
+      return [[anObj sound] lengthInSampleFrames];
     else if ([anObj isKindOfClass: [Partials class]]) {
 	switch ((int)ceil([anObj highestFreqRatio]/16)) {
 	  case 0: return 64;    /* no partials? */
@@ -206,7 +206,7 @@ enum _args { atab, mtab, amp, aout, inc, phs};
 	}
 	return 512;             /* 16 < */
     }
-    else if ([anObj respondsTo:@selector(length)])
+    else if ([anObj respondsToSelector:@selector(length)])
       return (int)[anObj length];
     else return 512;
 }
@@ -219,8 +219,8 @@ enum _args { atab, mtab, amp, aout, inc, phs};
     if ([anObj isKindOfClass: _MKClassPartials()]) 
       return 256;
     else if ([anObj isKindOfClass: _MKClassSamples()])
-      return [[anObj sound] sampleCount];
-    else if ([anObj respondsTo:@selector(length)])
+      return [[anObj sound] lengthInSampleFrames];
+    else if ([anObj respondsToSelector:@selector(length)])
       return (int)[anObj length];
     else return 256;
 }
@@ -269,7 +269,7 @@ enum _args { atab, mtab, amp, aout, inc, phs};
     /* Currently, Samples objects cannot do resampling on the fly. */
     if ([anObj isKindOfClass: [MKWaveTable class]]) {
 	if ([anObj isKindOfClass: [MKSamples class]])
-	  aLength = [[anObj sound] sampleCount];
+	  aLength = [[anObj sound] lengthInSampleFrames];
 	/* First see if memory with this table in it already exists. */
 	synthData = [orchestra sharedSynthDataFor:anObj segment:tableSegment 
 		   length:aLength type:MK_oscTable];

@@ -40,14 +40,14 @@
   /* Initializes controller variables to current controller values when
      synthpatch is set up. */
 {
-  if ([controllers isKey:(const void *)MIDI_MAINVOLUME])
-    volume = (int)[controllers valueForKey:(const void *)MIDI_MAINVOLUME];
-  if ([controllers isKey:(const void *)MIDI_MODWHEEL])
-    modWheel = (int)[controllers valueForKey:(const void *)MIDI_MODWHEEL];
-  if ([controllers isKey:(const void *)MIDI_BALANCE])
-    balance = (int)[controllers valueForKey:(const void *)MIDI_BALANCE];
-  if ([controllers isKey:(const void *)MIDI_PAN])
-    pan = (int)[controllers valueForKey:(const void *)MIDI_PAN];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_MAINVOLUME]])
+    volume = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_MAINVOLUME]] intValue];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_MODWHEEL]])
+    modWheel = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_MODWHEEL]] intValue];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_BALANCE]])
+    balance = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_BALANCE]] intValue];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_PAN]])
+    pan = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_PAN]] intValue];
   return self;
 }
 

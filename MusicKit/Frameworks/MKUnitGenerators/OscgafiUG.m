@@ -41,7 +41,7 @@ typedef enum _args { aina, atab, inc, ainf, aout, mtab, phs} args;
      the highest component. */
 {
   if ([anObj isKindOfClass: [Samples class]])
-    return [[anObj sound] sampleCount];
+    return [[anObj sound] lengthInSampleFrames];
   else if ([anObj isKindOfClass: [Partials class]]) {
     switch ((int)ceil([anObj highestFreqRatio] * .0625)) { /* /16 */
       case 0: return 64;    /* no partials? */
@@ -54,7 +54,7 @@ typedef enum _args { aina, atab, inc, ainf, aout, mtab, phs} args;
 	return 512;
     }
   }
-  else if ([anObj respondsTo:@selector(length)])
+  else if ([anObj respondsToSelector:@selector(length)])
     return (int)[anObj length];
   else return 128;
 }
@@ -66,8 +66,8 @@ typedef enum _args { aina, atab, inc, ainf, aout, mtab, phs} args;
   if ([anObj isKindOfClass: _MKClassPartials()])
     return 128;
   if ([anObj isKindOfClass: _MKClassSamples()])
-    return [[anObj sound] sampleCount];
-  else if ([anObj respondsTo:@selector(length)])
+    return [[anObj sound] lengthInSampleFrames];
+  else if ([anObj respondsToSelector:@selector(length)])
     return (int)[anObj length];
   else return 128;
 }

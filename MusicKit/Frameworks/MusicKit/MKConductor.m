@@ -1940,61 +1940,48 @@ static double getNextMsgTime(MKConductor *aCond)
             curRunningCond->time = curProc->_timeOfMsg;
         if (MKIsTraced(MK_TRACECONDUCTOR))
             NSLog(@"t %g\n", clockTime);
-        if (!curProc->_conductorFrees) {
-            // NSLog(@"I'm not supposed to free %d, %@\n", curProc->_argCount, curProc->_toObject);
-            // NSLog(@"separateThreaded %d and in MusicKit thread %d\n", separateThread, separateThreadedAndInMusicKitThread());
-            curProc->_onQueue = NO;  // LMS this is neccessary but why?
-            switch (curProc->_argCount) {
+        {
+            /* The receiver may cancel this very request, which frees curProc,
+               or may drop the last reference to itself or to an argument. So
+               take over what the request retained before sending it. */
+            BOOL conductorFrees = curProc->_conductorFrees;
+            SEL aSelector = curProc->_aSelector;
+            int argCount = curProc->_argCount;
+            id toObject = [curProc->_toObject retain];
+            id arg1 = (argCount >= 1) ? curProc->_arg1 : nil;
+            id arg2 = (argCount >= 2) ? curProc->_arg2 : nil;
+            BOOL releaseArg1 = (argCount >= 1) && curProc->_retainArg1;
+            BOOL releaseArg2 = (argCount >= 2) && curProc->_retainArg2;
+            IMP methodImp;
+
+            curProc->_arg1 = curProc->_arg2 = nil;
+            curProc->_retainArg1 = curProc->_retainArg2 = NO;
+            if (conductorFrees) {
+                methodImp = [toObject methodForSelector: aSelector];
+                [curProc->_toObject release];
+                freeSp(curProc);
+            }
+            else {
+                methodImp = (IMP) curProc->_methodImp;
+                curProc->_onQueue = NO;
+            }
+            curProc = NULL;
+            switch (argCount) {
             case 0:
-                (*curProc->_methodImp)(curProc->_toObject, curProc->_aSelector);
+                ((void (*)(id, SEL)) methodImp)(toObject, aSelector);
                 break;
             case 1:
-                (*curProc->_methodImp)(curProc->_toObject, curProc->_aSelector, curProc->_arg1);
-		if (curProc->_retainArg1)
-		    [curProc->_arg1 release];
-		curProc->_arg1 = nil;
+                ((void (*)(id, SEL, id)) methodImp)(toObject, aSelector, arg1);
                 break;
             case 2:
-                (*curProc->_methodImp)(curProc->_toObject, curProc->_aSelector, curProc->_arg1, curProc->_arg2);
-		if (curProc->_retainArg1)
-		    [curProc->_arg1 release];
-		if (curProc->_retainArg2)
-		    [curProc->_arg2 release];
-		curProc->_arg1 = nil;
-		curProc->_arg2 = nil;
+                ((void (*)(id, SEL, id, id)) methodImp)(toObject, aSelector, arg1, arg2);
                 break;
             }
-            // NSLog(@"Returned from method call (conductor doesnt free) %@ sepThreadMK %d\n", 
-	    // curProc->_toObject, separateThreadedAndInMusicKitThread());
-        }
-        else {
-            // NSLog(@"I'm supposed to free %@\n", curProc->_toObject);
-            switch (curProc->_argCount) {
-            case 0:
-                [curProc->_toObject performSelector: curProc->_aSelector];
-                break;
-            case 1:
-                [curProc->_toObject performSelector: curProc->_aSelector withObject: curProc->_arg1];
-		if (curProc->_retainArg1)
-		    [curProc->_arg1 release];
-		curProc->_arg1 = nil;
-                break;
-            case 2:
-                [curProc->_toObject performSelector: curProc->_aSelector
-					 withObject: curProc->_arg1
-					 withObject: curProc->_arg2];
-		if (curProc->_retainArg1)
-		    [curProc->_arg1 release];
-		if (curProc->_retainArg2)
-		    [curProc->_arg2 release];
-		curProc->_arg1 = nil;
-		curProc->_arg2 = nil;
-                break;
-            default:
-                break;
-            }
-            // NSLog(@"Returned from method call (conductor frees)\n");
-            freeSp(curProc);
+            if (releaseArg1)
+                [arg1 release];
+            if (releaseArg2)
+                [arg2 release];
+            [toObject release];
         }
         // NSLog(@"curRunningCond at end of loop %@\n", curRunningCond);
     } while (PEEKTIME(curRunningCond->_msgQueue) <= curRunningCond->time);
@@ -2155,7 +2142,7 @@ static double getNextMsgTime(MKConductor *aCond)
 						 arg1: (id) arg1 retain: (BOOL) retainArg1
 						 arg2: (id) arg2 retain: (BOOL) retainArg2
 {
-    return MKRescheduleMsgRequest(aMsgStructPtr, self, timeOfNewMsg, whichSelector, destinationObject, argCount, arg1, retainArg1, arg2, retainArg2);
+    return MKRescheduleMsgRequestWithObjectArgs(aMsgStructPtr, self, timeOfNewMsg, whichSelector, destinationObject, argCount, arg1, retainArg1, arg2, retainArg2);
 }
 
 /* TYPE: Requesting; Cancels the message request aMsgStructPtr.
@@ -2244,4 +2231,3 @@ static double getNextMsgTime(MKConductor *aCond)
 }
 
 @end
-

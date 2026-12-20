@@ -114,7 +114,6 @@ Modification history prior to Subversion repository:
 static void cancelNoteDurMsg(register MKSynthPatch *self,register id condClass) 
 {
     if (self->_noteDurMsgPtr) {
-        [self->_noteDurMsgPtr->_arg1 release]; /* Free noteDurOff */
         self->_noteDurMsgPtr = [condClass _cancelMsgRequest:self->_noteDurMsgPtr]; 
     }
 }
@@ -128,8 +127,6 @@ static void cancelNoteEndMsg(register MKSynthPatch *self,register id condClass)
 static void cancelPreemptMsg(register MKSynthPatch *self,register id condClass)
 {
     if (self->_notePreemptMsgPtr) {
-        if (self->_notePreemptMsgPtr->_aSelector == @selector(_preemptNoteOn:controllers:)) // See noteOff:
-            [self->_notePreemptMsgPtr->_arg1 release]; // Free Note 
         self->_notePreemptMsgPtr = [condClass _cancelMsgRequest:self->_notePreemptMsgPtr]; 
     }
 }
@@ -494,21 +491,6 @@ static id noteOnGuts(register MKSynthPatch *self,register MKNote *aNote)
 }
 
 /*//////////////////////////////////////////////////////////////////////////////
-- (BOOL) isEqual: anObject 
-//////////////////////////////////////////////////////////////////////////////*/
-
-- (BOOL) isEqual: (MKSynthPatch *) anObject // Obsolete.
-{
-    int otherTag = [anObject noteTag];
-    return (otherTag == noteTag);
-}
-
-- (unsigned) hash;  // Obsolete. 
-{
-    return noteTag;
-}
-
-/*//////////////////////////////////////////////////////////////////////////////
 - synthInstrument
    Returns the synthInstrument owning the receiver, if any. 
 //////////////////////////////////////////////////////////////////////////////*/
@@ -699,14 +681,10 @@ id _MKSynthPatchSetInfo(MKSynthPatch *synthP, int aNoteTag, id synthIns)
     return synthP;
 }
 
-    /* We have to do it like this so that realizeNote:fromNoteReceiver: can
-       alter the note and restore it.  Otherwise, the MKNote gets freed  
-       prematurely. */
+    /* The message request holds on to aNote until this returns. */
 - _receiveNoteDurNoteOff:aNote
 {
-    _noteDurMsgPtr->_arg1 = nil; 
     [[synthInstrument noteReceiver] receiveNote:aNote];
-    [aNote release];
     return self;
 }
 
@@ -729,8 +707,6 @@ id _MKSynthPatchNoteDur(MKSynthPatch *synthP,id aNoteDur,BOOL noTag)
        there can never be another noteOff coming directed to this patch. 
        Therefore, we can optimize by sending the noteOff:
        directly to the MKSynthPatch */
-    if (synthP->_noteDurMsgPtr) 
-        [synthP->_noteDurMsgPtr->_arg1 release];
     noteDurOff = [aNoteDur _noteOffForNoteDur];      
     time = [cond timeInBeats] + [aNoteDur dur];
     if (noTag) {
@@ -797,7 +773,7 @@ id _MKSynthPatchNoteDur(MKSynthPatch *synthP,id aNoteDur,BOOL noTag)
 //////////////////////////////////////////////////////////////////////////////*/
 + _newWithTemplate: (id) aTemplate inOrch: (id) anOrch index: (int) whichDSP
 {
-    MKSynthPatch *newObj  = [[self superclass] allocWithZone: NSDefaultMallocZone()];
+    MKSynthPatch *newObj  = [super allocWithZone: NSDefaultMallocZone()];
     newObj->synthElements = [[NSMutableArray alloc] initWithCapacity:[aTemplate synthElementCount]];
     newObj->status        = MK_idle;
     newObj->orchestra     = anOrch;
@@ -868,8 +844,6 @@ id _MKSynthPatchNoteDur(MKSynthPatch *synthP,id aNoteDur,BOOL noTag)
 {
     id condClass;
     id success;
-    /* Can't do a cancelPreemptMsg() here because it would free the message
-       argument, aNote! */
     if (self->_notePreemptMsgPtr) 
         self->_notePreemptMsgPtr = 
         MKCancelMsgRequest(self->_notePreemptMsgPtr); 
@@ -878,20 +852,13 @@ id _MKSynthPatchNoteDur(MKSynthPatch *synthP,id aNoteDur,BOOL noTag)
     success = noteOnGuts(self,aNote);
     if (!success)
 	return nil;
-    /* We have to break up the cancels, rather than using cancelMsgs() 
-       below because aNote is the _preemptMsgPtr argument. */
     condClass = _MKClassConductor();
     cancelNoteDurMsg(self,condClass);
     if ([aNote noteType] == MK_noteDur) /* New noteDur off */
       _MKSynthPatchNoteDur(self,aNote,
 			   (noteTag == MAXINT) ? YES : NO);
     cancelNoteEndMsg(self,condClass);
-    /* This method doesn't free aNote if noteOnGuts returns nil (if
-       the MKSynthPatch noteOnSelf: method returns nil). This is a potential 
-       memory leak for cases where the MKSynthPatch aborts.  But it's a rare 
-       enough case not to worry about, given the amount of trouble to clean 
-       it up */
-    [aNote release];
+    /* aNote belongs to the caller: the message request or MKSynthInstrument. */
     return self;
 }
 
@@ -927,13 +894,15 @@ id _MKSynthPatchNoteDur(MKSynthPatch *synthP,id aNoteDur,BOOL noTag)
     if (_whichList == _MK_ORCHTMPLIST) 
 	return *headP;        /* Don't add it twice. */
     theArray = _MKDeallocatedSynthPatches(patchTemplate, _orchIndex);
-    ix = [theArray indexOfObject: self];
+    /* Transfers ownership from the list below, if it's there, to the headP list.
+       _freeList2 gives it up. */
+    [self retain];
+    ix = [theArray indexOfObjectIdenticalTo: self];
     if (ix != NSNotFound) { /*sb: this ensures that only 1 instance is removed from the array, not
         all instances of the object, if they are there multiple times. Should this be so? If not, we
         may need to add the number of instances as retains, and remove them all. Hmmm. I am not
         sure what the original List behaviour was.
         */
-        [self retain]; /* transfers ownership from the list below, to the headP list */
         [theArray removeObjectAtIndex: ix];
     }
     /* sb: the following should probably NOT happen if the object was not in the array, but

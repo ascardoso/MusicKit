@@ -141,11 +141,6 @@ BOOL MKIsUsingRealTimeEnvelopes(void)
 
 /* Private utilities */
 
-static inline double log2(double x)
-{
-  return log(x)/log(2.0);
-}
-
 BOOL _MKUGIsPowerOf2 (int n)
 {
   double y;

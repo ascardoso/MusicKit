@@ -97,8 +97,8 @@ static int
    * here ignores all but MIDI_MAINVOLUME and MIDI_MODWHEEL. See
     * <objc/HashTable.h>, <MusicKit/midi_spec.h>, and <MusicKit/MKSynthPatch.h>. */
 {
-#   define CONTROLPRESENT(_key) [controllers isKey:(const void *)_key]
-#   define GETVALUE(_key) (int)[controllers valueForKey:(const void *)_key]
+#   define CONTROLPRESENT(_key) [controllers objectForKey: [NSNumber numberWithInt: _key]]
+#   define GETVALUE(_key) [[controllers objectForKey: [NSNumber numberWithInt: _key]] intValue]
     if (CONTROLPRESENT(MIDI_MAINVOLUME))
       volume = GETVALUE(MIDI_MAINVOLUME);
     return self;
@@ -147,7 +147,7 @@ static int
 {
 # define TABLESIZE 129    /* Can be any odd number. Was 513 */
   int i;
-  [table dealloc];  /* Deallocate or release claim on previous, but
+  [table mkdealloc];  /* Deallocate or release claim on previous, but
 		     * only if we allocated it
 		     */
   if ([wt isKindOfClass: [MKWaveTable class]]) {  
@@ -410,7 +410,7 @@ static int
     [stereoOut setInput:xSig];
 
     /* Tell the UnitGenerators to begin running. */	
-    [synthElements makeObjectsPerform:@selector(run)];
+    [synthElements makeObjectsPerformSelector:@selector(run)];
 
     return self;
 }
@@ -445,7 +445,7 @@ static int
 
 - noteEndSelf
 {
-    [table dealloc];
+    [table mkdealloc];
     table = nil;
 
     /* Remove the patch's Out2sum from the output sample stream. */

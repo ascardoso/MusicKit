@@ -1521,6 +1521,18 @@ extern void MKSetPreemptDuration(double seconds);
 - allocSynthData: (MKOrchMemSegment) segment length: (unsigned) size; 
 
 /*!
+  @brief Like <b>allocPatchpoint:</b> but the address is suitable for modulus
+  addressing.
+ */
+- allocModulusPatchpoint: (MKOrchMemSegment) segment;
+
+/*!
+  @brief Like <b>allocSynthData:length:</b> but the address is suitable for
+  modulus addressing.
+ */
+- allocModulusSynthData: (MKOrchMemSegment) segment length: (unsigned) size;
+
+/*!
   @brief Allocates and returns a MKSynthData to be used as a patchpoint in the
   specified segment (MK_xPatch or MK_yPatch).
 
@@ -1543,6 +1555,21 @@ extern void MKSetPreemptDuration(double seconds);
 - dealloc: (id) aSynthResource;
 
 /*!
+  @brief Sets the configuration of on-chip memory, when the receiver is closed.
+  @param debugIt leaves room for a DSP debugger.
+  @param count is the number of on-chip patchpoints, or 0 for the default.
+  @return Returns nil if the receiver is not closed, else self.
+ */
+- setOnChipMemoryConfigDebug: (BOOL) debugIt patchPoints: (short) count;
+
+/*!
+  @brief Sets the fractions of off-chip memory used for unit generator
+  arguments, when the receiver is closed. Zero means the default.
+  @return Returns nil if the receiver is not closed or the sum is more than 1.
+ */
+- setOffChipMemoryConfigXArg: (float) xPercentage yArg: (float) yPercentage;
+
+/*!
   @brief Returns <b>YES</b> if the receiver runs in real time.
 
   This will be <b>YES</b> if any of soundOut, serialSoundOut or soundIn is
@@ -1550,6 +1577,11 @@ extern void MKSetPreemptDuration(double seconds);
   @return Returns a BOOL.
 */
 - (BOOL) isRealTime;
+
+/*!
+  @brief Returns the offset of the second channel in the sound output buffer.
+ */
+- (int) outputChannelOffset;
 
 
 /*!

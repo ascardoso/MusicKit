@@ -18,18 +18,7 @@
   /* FM with interpolating carrier and two parallel modulators,
      with optional sinusoidal and/or random vibrato.
      See comments in Fm2pvi.h */
-{
-  double amp0, amp1, ampAtt, ampRel, freq0, freq1, freqAtt, freqRel,
-         bearing, phase, portamento, svibAmp0, svibAmp1, rvibAmp,
-         svibFreq0, svibFreq1, bright, cRatio,
-         m1Ratio, m1Ind0, m1Ind1, m1IndAtt, m1IndRel, m1Phase,
-         m2Ratio, m2Ind0, m2Ind1, m2IndAtt, m2IndRel, m2Phase,
-         velocitySensitivity, balanceSensitivity, 
-         panSensitivity, afterTouchSensitivity, pitchbendSensitivity;
-  id ampEnv, freqEnv, m1IndEnv, m2IndEnv, waveform, m1Waveform, m2Waveform;
-  int wavelen, volume, velocity, pan, modulation, aftertouch, balance, pitchbend;
-  void *_ugNums;
-}
+
 
 #import "_synthPatchInclude.h"
 
@@ -283,14 +272,14 @@ static id getNoVibTemplate() {
   /* Initializes controller variables to current controller values when
      synthpatch is set up. */
 {
-  if ([controllers isKey:(const void *)MIDI_MAINVOLUME])
-    volume = (int)[controllers valueForKey:(const void *)MIDI_MAINVOLUME];
-  if ([controllers isKey:(const void *)MIDI_MODWHEEL])
-    modulation = (int)[controllers valueForKey:(const void *)MIDI_MODWHEEL];
-  if ([controllers isKey:(const void *)MIDI_BALANCE])
-    balance = (int)[controllers valueForKey:(const void *)MIDI_BALANCE];
-  if ([controllers isKey:(const void *)MIDI_PAN])
-    pan = (int)[controllers valueForKey:(const void *)MIDI_PAN];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_MAINVOLUME]])
+    volume = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_MAINVOLUME]] intValue];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_MODWHEEL]])
+    modulation = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_MODWHEEL]] intValue];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_BALANCE]])
+    balance = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_BALANCE]] intValue];
+  if ([controllers objectForKey: [NSNumber numberWithInt: MIDI_PAN]])
+    pan = [[controllers objectForKey: [NSNumber numberWithInt: MIDI_PAN]] intValue];
   return self;
 }
 
@@ -520,7 +509,7 @@ static id getNoVibTemplate() {
   /* Connect the ouput last. */
   [UG(outUG) setInput:UG(xsig1)];
   /* Now tell everyone to run. */
-  [synthElements makeObjectsPerform:@selector(run)];
+  [synthElements makeObjectsPerformSelector:@selector(run)];
   return self;
 }
 

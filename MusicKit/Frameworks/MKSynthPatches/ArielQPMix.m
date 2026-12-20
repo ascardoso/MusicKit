@@ -62,7 +62,7 @@ static int ins[8],outs[8],ppx,ppy;
 	  [ug setChannel:j % 2];
 	  /* Out and in scales defaults to 1.0 */
       }
-    [synthElements makeObjectsPerform:@selector(run)];
+    [synthElements makeObjectsPerformSelector:@selector(run)];
     return self;
 }
 
