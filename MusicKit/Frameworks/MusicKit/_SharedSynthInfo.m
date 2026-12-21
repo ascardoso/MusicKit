@@ -141,7 +141,8 @@ static id findSharedSynthInfo(id aList,MKOrchMemSegment whichSegment,int howLong
     register _SharedSynthInfo *el;
     unsigned noteIndex;
     BOOL test = 0; /* Initialize it to shut up compiler warning */
-    BOOL isEqualFlag = ((whichSegment == MK_noSegment) ? obj : 
+    /* Not a BOOL: on arm64 that holds only 0 or 1, so objSegmentLength became objSegment. */
+    int isEqualFlag = ((whichSegment == MK_noSegment) ? obj : 
 			(howLong == 0) ? objSegment : objSegmentLength);
     for (noteIndex = 0; noteIndex < [aList count]; noteIndex++) {
         el = [aList objectAtIndex: noteIndex];
