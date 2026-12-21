@@ -28,7 +28,9 @@ The older history is from the credits in [MusicKit/README.md](MusicKit/README.md
 To see, hear and edit scores in a web browser without building anything, use
 [MusicKit Score Viewer](https://github.com/ascardoso/MusicKit-Score-Viewer), which includes this engine. To draw
 new waveforms for scores, use [MusicKit WaveEdit](https://github.com/ascardoso/MusicKit-WaveEdit), a new
-program after the original WaveEdit.
+program after the original WaveEdit. To explore filters and vowel sounds, use
+[MusicKit ResoLab](https://github.com/ascardoso/MusicKit-ResoLab), a new program after
+the original ResoLab.
 
 ## Playing scores with the original instruments
 
