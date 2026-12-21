@@ -3,6 +3,17 @@ The MusicKit &amp; SndKit is an object-oriented software system for building mus
 
 See the README under MusicKit for full details.
 
+## Try it in your browser
+
+Nothing to install. Each link opens the program itself.
+
+| Open | What it does | Source |
+|---|---|---|
+| [**Score Viewer**](https://ascardoso.github.io/MusicKit-Score-Viewer/) | See and hear 15 of the MusicKit's example scores. Editing scores and making instruments needs a Mac and the downloaded copy. | [code](https://github.com/ascardoso/MusicKit-Score-Viewer) |
+| [**WaveEdit**](https://ascardoso.github.io/MusicKit-WaveEdit/) | Draw a waveform, hear it, and take it into a score. A new program after the original WaveEdit. | [code](https://github.com/ascardoso/MusicKit-WaveEdit) |
+| [**ResoLab**](https://ascardoso.github.io/MusicKit-ResoLab/) | Shape a sound with filters, starting from sung vowels. A new program after the original ResoLab. | [code](https://github.com/ascardoso/MusicKit-ResoLab) |
+| [**Patcher**](https://ascardoso.github.io/MusicKit-Patcher/) | Wire unit generators into new sounds and play them, through [Faust](https://faust.grame.fr) rather than the MusicKit. | [code](https://github.com/ascardoso/MusicKit-Patcher) |
+
 ## History
 
 The older history is from the credits in [MusicKit/README.md](MusicKit/README.md), which name many more contributors.
@@ -25,12 +36,7 @@ The older history is from the credits in [MusicKit/README.md](MusicKit/README.md
 | [gcasa/MusicKit](https://github.com/gcasa/MusicKit) | Current macOS | ScorePlayer uses the macOS synthesizer |
 | This one | Current macOS | The original instruments |
 
-To see, hear and edit scores in a web browser without building anything, use
-[MusicKit Score Viewer](https://github.com/ascardoso/MusicKit-Score-Viewer), which includes this engine. To draw
-new waveforms for scores, use [MusicKit WaveEdit](https://github.com/ascardoso/MusicKit-WaveEdit), a new
-program after the original WaveEdit. To explore filters and vowel sounds, use
-[MusicKit ResoLab](https://github.com/ascardoso/MusicKit-ResoLab), a new program after
-the original ResoLab.
+The Score Viewer's recordings were made with this version's engine, and its downloaded copy includes it.
 
 ## Playing scores with the original instruments
 
@@ -44,9 +50,6 @@ build/native/playscore Music/Scorefiles/Examp1.score
 ```
 
 [Native synthesis](MusicKit/Documentation/NativeSynthesis.md) describes it.
-
-To design patches from unit generators in a web browser, see
-[MusicKit Patcher](https://github.com/ascardoso/MusicKit-Patcher).
 
 ## Building on macOS
 
