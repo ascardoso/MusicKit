@@ -208,6 +208,31 @@ def check_playpart(playscore, out):
     level = rms([s / 32768.0 for s in a])
     report(len(a) > 100000 and level > .005, "playpart", "%d samples, level %.3f" % (len(a) // 2, level))
 
+BAD_FILES = {
+    "makefile": "# Not a score\n\ntar:\n\ttar cf - Makefile | (cd $(DIR); tar xf -)\n",
+    "text.score": "hello world\n",
+    "errors.score": "garbage $$ !!\n;\n" * 50,
+    "empty.score": "",
+    "nonotes.score": "BEGIN;\nEND;\n",
+    "junk.midi": "x",
+}
+
+def check_bad_files(playscore, out):
+    """There must be an error message, not a crash or a sound file."""
+    wrong = []
+    for name, text in list(BAD_FILES.items()) + [("missing.score", None)]:
+        path, snd = os.path.join(out, "bad_" + name), os.path.join(out, "bad")
+        if text is not None:
+            write(path, text)
+        for options in ([], ["-q"], ["-f"]):
+            if "-f" in options and name == "nonotes.score":
+                continue                      # an empty performance, which is fine
+            r = subprocess.run([playscore] + options + ["-w", snd, path],
+                               capture_output=True, text=True, errors="replace", timeout=60)
+            if r.returncode != 1 or not r.stderr.strip():
+                wrong.append("%s returned %d" % (" ".join(options + [name]), r.returncode))
+    report(not wrong, "bad files", ", ".join(wrong) or "all refused")
+
 def check_scores(playscore, scores, out):
     for file in sorted(os.listdir(scores)):
         if not file.endswith("score"):
@@ -232,6 +257,7 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     check_patches(playscore, out)
     check_fm(playscore, out)
+    check_bad_files(playscore, out)
     check_scores(playscore, scores, out)
     check_live_scores(playscore, scores, out)
     check_live_notes(livetest, out)

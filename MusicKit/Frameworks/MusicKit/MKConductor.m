@@ -791,7 +791,9 @@ static void initializeConductorList()
     beforePerformanceQueue = evalSpecialQueue(beforePerformanceQueue, &beforePerformanceQueueEnd);
     if (!isClocked && !separateThread) {
 	timedEntry = NOTIMEDENTRY;
-	unclockedLoop();
+	/* With nothing scheduled, the loop would run off the end of the queue. */
+	if (inPerformance && !checkForEndOfTime())
+	    unclockedLoop();
 	return self;
     }
     if (checkForEndOfTime()) {

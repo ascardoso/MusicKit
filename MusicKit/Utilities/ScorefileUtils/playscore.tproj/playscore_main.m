@@ -257,6 +257,12 @@ static NSMutableArray *newInstrumentPlaces(int partCount)
     return places;
 }
 
+static void nothingToPlay(const char *name)
+{
+    fprintf(stderr, "There is nothing to play in %s. Is it a scorefile or midifile?\n", name);
+    exit(1);
+}
+
 static int openOrch(int orchIndex, BOOL waitForIt, BOOL quiet, BOOL allDSPs)
 {
     static int warnedAlready[16] = {0};
@@ -384,6 +390,10 @@ int main(int argc, char *argv[])
     }
     
     inputFile = [NSString stringWithUTF8String: argv[argc-1]];
+    if (!findFile(inputFile, &midifile)) {
+	fprintf(stderr, "Can't find or read %s.\n", argv[argc-1]);
+	exit(1);
+    }
     for (repeat = 0; repeat < repeatCount; repeat++) {
 	if (!onTheFly) {
 	    if (repeat == 0) {
@@ -392,13 +402,13 @@ int main(int argc, char *argv[])
 		if (scoreOrMidiFileName != nil && !quiet)
                     fprintf(stderr,"playscore reading %s...\n", [inputFile UTF8String]);
                 if(midifile) {
-                    if (![aScore readMidifile: scoreOrMidiFileName] && !quiet) {
+                    if (![aScore readMidifile: scoreOrMidiFileName]) {
                         fprintf(stderr, "Fix midifile errors and try again.\n");
                         exit(1);
                     }
                 }
                 else {
-                    if (![aScore readScorefile: scoreOrMidiFileName] && !quiet) {
+                    if (![aScore readScorefile: scoreOrMidiFileName]) {
                         fprintf(stderr, "Fix scorefile errors and try again.\n");
                         exit(1);
                     }
@@ -412,7 +422,8 @@ int main(int argc, char *argv[])
 		if (!quiet)
 		    fprintf(stderr,"...done\n");
 	    }
-	    [aPerformer activate]; 
+	    if (![aPerformer activate] && repeat == 0)
+		nothingToPlay(argv[argc-1]);
 	}
 	else { /* on the fly */
             aStream = [NSData dataWithContentsOfFile: findFile(inputFile, &midifile)];
@@ -427,7 +438,8 @@ int main(int argc, char *argv[])
 	    else
                 [(MKScorefilePerformer *) aPerformer releaseNoteSenders];
             [(MKScorefilePerformer *) aPerformer setStream: aStream];
-	    [aPerformer activate]; 
+	    if (![aPerformer activate] && repeat == 0)
+		nothingToPlay(argv[argc-1]);
 #if SOUND_OUT_PAUSE_BUG
 	    weGotMidi = checkForMidi(aPerformer);
 #endif
