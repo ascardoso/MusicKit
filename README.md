@@ -26,7 +26,9 @@ The older history is from the credits in [MusicKit/README.md](MusicKit/README.md
 | This one | Current macOS | The original instruments |
 
 To see, hear and edit scores in a web browser without building anything, use
-[MusicKit Score Viewer](https://github.com/ascardoso/MusicKit-Score-Viewer), which includes this engine.
+[MusicKit Score Viewer](https://github.com/ascardoso/MusicKit-Score-Viewer), which includes this engine. To draw
+new waveforms for scores, use [MusicKit WaveEdit](https://github.com/ascardoso/MusicKit-WaveEdit), a new
+program after the original WaveEdit.
 
 ## Playing scores with the original instruments
 

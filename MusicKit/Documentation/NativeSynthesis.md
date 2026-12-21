@@ -124,7 +124,8 @@ Not built:
 
 * Ensemble, edsnd, WaveEdit, ResonSound, ResoLab, SineGen, PerformerExample,
   MusicKitPrefs: written for NeXTSTEP's own windows and Display PostScript. They
-  would have to be rewritten.
+  would have to be rewritten. [MusicKit WaveEdit](https://github.com/ascardoso/MusicKit-WaveEdit)
+  is a new program after WaveEdit, in a web page.
 * QP, QuintClusters, playscorefile-qp, process_soundfiles_dsp,
   exampleUnitGenerator, dspwrap: they need the 56001, its boards or its tools.
 * playmidifile, recordmidifile: they use the NeXT's MIDI driver directly.
