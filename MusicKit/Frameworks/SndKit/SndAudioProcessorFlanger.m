@@ -289,7 +289,7 @@
 - (void)  setMin:      (const float) f { [self setParam: flanger_kMin      toValue: f]; };
 - (void)  setMax:      (const float) f { [self setParam: flanger_kMax      toValue: f]; };
 - (void)  setSwap:     (const float) f { [self setParam: flanger_kSwap     toValue: f]; };
-- (void)  setPhase:    (const float) f { [self setParam: flanger_kPhase    toValue: f]; };
+- (void)  setPhase:    (const double) f { [self setParam: flanger_kPhase    toValue: f]; };
 - (void)  setFeedback: (const float) f { [self setParam: flanger_kFeedback toValue: f]; };
 
 - (float) rate      { return [self paramValue: flanger_kRate];     };

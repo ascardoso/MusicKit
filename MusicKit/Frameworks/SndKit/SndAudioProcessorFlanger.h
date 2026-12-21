@@ -128,10 +128,14 @@ enum {
 /*!
   @brief
   
+  The argument is a double, unlike those of the other parameters, to match the
+  setPhase: of the oscillators in MKUnitGenerators. SynthPatches send that to
+  an id, so the compiler may use this declaration to pass the argument. As a
+  float, it would reach the oscillator as garbage: as 0, on arm64.
   
   @return
 */
-- (void) setPhase: (const float) f;
+- (void) setPhase: (const double) f;
 /*!
   @brief
   
